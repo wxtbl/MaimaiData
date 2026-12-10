@@ -3,42 +3,42 @@ package com.paperpig.maimaidata.ui.songdetail
 import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.view.Window
 import android.widget.ImageView
-import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
+import com.google.android.material.chip.Chip
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivitySongDetailBinding
 import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
-import com.paperpig.maimaidata.glide.GlideApp
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.repository.AliasRepository
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.utils.Constants
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.getThemeColor
 import com.paperpig.maimaidata.utils.setCopyOnLongClick
 import com.paperpig.maimaidata.utils.setShrinkOnTouch
+import com.paperpig.maimaidata.utils.setupEdgeToEdge
 import com.paperpig.maimaidata.utils.toDp
 import com.paperpig.maimaidata.widgets.Settings
 
-
 class SongDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySongDetailBinding
-
     private lateinit var data: SongWithChartsEntity
 
     companion object {
@@ -59,67 +59,65 @@ class SongDetailActivity : AppCompatActivity() {
 
         with(binding) {
             setContentView(root)
+            setupEdgeToEdge(topInsetView = appbarLayout, bottomInsetView = viewPager)
 
             setSupportActionBar(toolbar)
             supportActionBar?.apply {
                 setDisplayHomeAsUpEnabled(true)
                 setDisplayShowHomeEnabled(true)
+                setDisplayShowTitleEnabled(false)
             }
 
             data = intent.getParcelableExtra<SongWithChartsEntity>(EXTRA_DATA_KEY)!!
             val songData = data.songData
+            val genreColor = ContextCompat.getColor(this@SongDetailActivity, songData.bgColor)
 
-            //设置背景颜色
-            appbarLayout.setBackgroundColor(
-                ContextCompat.getColor(
-                    this@SongDetailActivity,
-                    songData.bgColor
-                )
+            // Genre accent bar & badge pill
+            genreAccentBar.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 999.toDp()
+                setColor(genreColor)
+            }
+            songGenre.apply {
+                text = songData.genre
+                setTextColor(genreColor)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 999.toDp()
+                    setColor(ColorUtils.setAlphaComponent(genreColor, 36))
+                }
+            }
+
+            val unselectedTabColor = getThemeColor(
+                com.google.android.material.R.attr.colorOnSurfaceVariant
             )
             tabLayout.apply {
-                setSelectedTabIndicatorColor(
-                    ContextCompat.getColor(
-                        this@SongDetailActivity,
-                        songData.bgColor
-                    )
-                )
-                setTabTextColors(
-                    Color.BLACK, ContextCompat.getColor(
-                        this@SongDetailActivity,
-                        songData.bgColor
-                    )
-                )
+                setSelectedTabIndicatorColor(genreColor)
+                setTabTextColors(unselectedTabColor, genreColor)
+                tabRippleColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(genreColor, 36))
             }
-            toolbarLayout.setContentScrimResource(songData.bgColor)
-            GlideApp.with(this@SongDetailActivity)
-                .load(MaimaiDataClient.IMAGE_BASE_URL + songData.imageUrl)
-                .into(songJacket)
-            songJacket.setBackgroundColor(
-                ContextCompat.getColor(
-                    this@SongDetailActivity,
-                    songData.strokeColor
-                )
-            )
 
-            //显示歌曲信息
+            Glide.with(this@SongDetailActivity)
+                .load(MaimaiDataClient.IMAGE_BASE_URL + songData.imageUrl)
+                .placeholder(R.drawable.mmd_song_jacket_placeholder)
+                .into(songJacket)
+
+            // Song metadata
             songTitle.apply {
                 text = songData.title
-
                 setShrinkOnTouch()
                 setCopyOnLongClick(songData.title)
             }
 
             songIdText.apply {
                 text = songData.id.toString()
-
                 setShrinkOnTouch()
                 setCopyOnLongClick(songData.id.toString())
             }
 
             songArtist.text = songData.artist
             songBpm.text = songData.bpm.toString()
-            songGenre.text = songData.genre
-            GlideApp.with(this@SongDetailActivity).apply {
+            Glide.with(this@SongDetailActivity).apply {
                 if (songData.type == Constants.CHART_TYPE_DX) {
                     load(R.drawable.ic_deluxe).into(binding.songType)
                 } else {
@@ -129,63 +127,66 @@ class SongDetailActivity : AppCompatActivity() {
             setVersionImage(songAddVersion, songData.version)
             setCnVersionImage(songAddCnVersion, songData.from)
 
-                val colorFilter: (Boolean) -> Int = { isFavor: Boolean ->
-                    if (isFavor) {
-                        0
-                    } else {
-                        Color.WHITE
-                    }
+            // Favorite toggle button (MD3 IconButton)
+            fun updateFavoriteUi(isFavor: Boolean) {
+                favButton.setIconResource(
+                    if (isFavor) R.drawable.ic_md3_favorite_24
+                    else R.drawable.ic_md3_favorite_border_24
+                )
+                val tintColor = if (isFavor) {
+                    ContextCompat.getColor(this@SongDetailActivity, R.color.maimai)
+                } else {
+                    getThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
                 }
-                favButton.apply {
-                    setColorFilter(colorFilter.invoke(SpUtil.isFavorite(songData.id.toString())))
-                    setOnClickListener {
-                        val isFavor = SpUtil.isFavorite(songData.id.toString())
-                        SpUtil.setFavorite(songData.id.toString(), !isFavor)
-                        setColorFilter(colorFilter.invoke(!isFavor))
-                    }
-                }
+                favButton.iconTint = ColorStateList.valueOf(tintColor)
+            }
 
-            //显示别名
+            updateFavoriteUi(SpUtil.isFavorite(songData.id.toString()))
+            favButton.setOnClickListener {
+                val next = !SpUtil.isFavorite(songData.id.toString())
+                SpUtil.setFavorite(songData.id.toString(), next)
+                updateFavoriteUi(next)
+            }
+
+            // Song alias chips
             if (Settings.getEnableShowAlias()) {
                 AliasRepository.getInstance(AppDataBase.getInstance().aliasDao())
-                    .getAliasListBySongId(songData.id).observe(this@SongDetailActivity) {
-                        //对添加的别名进行flow约束
-                        if (it.isNotEmpty()) {
-                            val aliasViewIds = songAliasFlow.referencedIds.toMutableList()
-                            it.forEachIndexed { _, item ->
-                                val textView = TextView(this@SongDetailActivity).apply {
+                    .getAliasListBySongId(songData.id).observe(this@SongDetailActivity) { aliases ->
+                        songAliasChipGroup.removeAllViews()
+                        if (aliases.isNotEmpty()) {
+                            aliasContainer.visibility = View.VISIBLE
+                            val surfaceHigh = getThemeColor(
+                                com.google.android.material.R.attr.colorSurfaceContainerHigh
+                            )
+                            val onSurface = getThemeColor(
+                                com.google.android.material.R.attr.colorOnSurface
+                            )
+                            aliases.forEach { item ->
+                                val chip = Chip(this@SongDetailActivity).apply {
                                     text = item.alias
-                                    id = View.generateViewId()
-                                    aliasViewIds.add(id)
-                                    val padding = 5.toDp().toInt()
-                                    setPadding(padding, padding, padding, padding)
-                                    setBackgroundResource(R.drawable.mmd_song_alias_info_bg)
-                                    setTextColor(
-                                        ContextCompat.getColor(
-                                            this@SongDetailActivity,
-                                            songData.bgColor
-                                        )
-                                    )
-                                    layoutParams = ConstraintLayout.LayoutParams(
-                                        ConstraintLayout.LayoutParams.WRAP_CONTENT,
-                                        ConstraintLayout.LayoutParams.WRAP_CONTENT
-                                    )
-
+                                    isCheckable = false
+                                    isClickable = true
+                                    chipMinHeight = 30.toDp()
+                                    setEnsureMinTouchTargetSize(false)
+                                    chipCornerRadius = 10.toDp()
+                                    chipStrokeWidth = 0f
+                                    chipBackgroundColor = ColorStateList.valueOf(surfaceHigh)
+                                    setTextColor(onSurface)
+                                    textSize = 12f
                                     setShrinkOnTouch()
                                     setCopyOnLongClick(item.alias)
                                 }
-                                constraintLayout.addView(textView)
+                                songAliasChipGroup.addView(chip)
                             }
-                            songAliasFlow.referencedIds = aliasViewIds.toIntArray()
                         } else {
-                            aliasLabel.visibility = View.GONE
+                            aliasContainer.visibility = View.GONE
                         }
                     }
             } else {
-                aliasLabel.visibility = View.GONE
+                aliasContainer.visibility = View.GONE
             }
 
-            //打开歌曲大图
+            // Full-screen jacket preview
             songJacket.setOnClickListener {
                 val options: ActivityOptions = ActivityOptions
                     .makeSceneTransitionAnimation(
@@ -201,24 +202,7 @@ class SongDetailActivity : AppCompatActivity() {
                 )
             }
 
-            //设置收藏
-            favButton.apply {
-                val colorFilter: (Boolean) -> Int = { isFavor: Boolean ->
-                    if (isFavor) {
-                        0
-                    } else {
-                        Color.WHITE
-                    }
-                }
-                setColorFilter(colorFilter.invoke(SpUtil.isFavorite(songData.id.toString())))
-                setOnClickListener {
-                    val isFavor = SpUtil.isFavorite(songData.id.toString())
-                    SpUtil.setFavorite(songData.id.toString(), !isFavor)
-                    setColorFilter(colorFilter.invoke(!isFavor))
-                }
-            }
-
-            //获取成绩数据
+            // Load personal play records
             RecordRepository.getInstance(AppDataBase.getInstance().recordDao())
                 .getRecordsBySongId(songData.id).observe(this@SongDetailActivity) {
                     setupFragments(it)
@@ -232,54 +216,46 @@ class SongDetailActivity : AppCompatActivity() {
         (1..data.charts.size).forEach { i ->
             val position = data.charts.size - i
             list.add(SongLevelFragment.newInstance(data, position, recordList.find {
-                it.songId == data.songData.id &&
-                        it.levelIndex == position
+                it.songId == data.songData.id && it.levelIndex == position
             }))
         }
 
-        binding.viewPager.adapter = LevelDataFragmentAdapter(supportFragmentManager, -1, list)
+        binding.viewPager.adapter = LevelDataFragmentAdapter(
+            supportFragmentManager,
+            FragmentPagerAdapter.BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT,
+            list
+        )
         binding.tabLayout.setupWithViewPager(binding.viewPager)
     }
-
 
     class LevelDataFragmentAdapter(
         fragmentManager: FragmentManager,
         behavior: Int,
         private val list: List<Fragment>
-    ) :
-        FragmentPagerAdapter(fragmentManager, behavior) {
+    ) : FragmentPagerAdapter(fragmentManager, behavior) {
 
-        override fun getItem(position: Int): Fragment {
-            return list[position]
-        }
+        override fun getItem(position: Int): Fragment = list[position]
 
-        override fun getCount(): Int {
-            return list.size
-        }
+        override fun getCount(): Int = list.size
 
         override fun getPageTitle(position: Int): CharSequence {
             return when (count) {
-                //1个难度显示标签为宴会場
                 1 -> arrayOf("宴会場")[position]
-                //2个难度显示便签为宴会場1p和2p
                 2 -> arrayOf("1p", "2p")[position]
                 4 -> arrayOf("MAS", "EXP", "ADV", "BAS")[position]
                 else -> arrayOf("Re:MAS", "MAS", "EXP", "ADV", "BAS")[position]
             }
         }
-
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            android.R.id.home ->
-                finish()
+            android.R.id.home -> finish()
         }
         return true
     }
 
     private fun setVersionImage(view: ImageView, addVersion: String) {
-
         @DrawableRes var versionDrawable = 0
         with(addVersion) {
             when {
@@ -318,7 +294,6 @@ class SongDetailActivity : AppCompatActivity() {
     }
 
     private fun setCnVersionImage(view: ImageView, addVersion: String) {
-
         @DrawableRes var versionDrawable = 0
         with(addVersion) {
             when {

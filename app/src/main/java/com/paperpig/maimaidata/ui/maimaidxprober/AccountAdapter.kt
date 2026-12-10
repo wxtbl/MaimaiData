@@ -3,33 +3,41 @@ package com.paperpig.maimaidata.ui.maimaidxprober
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.paperpig.maimaidata.databinding.ItemAccountBinding
 
 class AccountAdapter(
     private val accounts: List<String>,
     private val onItemClick: (String) -> Unit,
 ) : RecyclerView.Adapter<AccountAdapter.ViewHolder>() {
 
-    inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val textView: TextView = view.findViewById(android.R.id.text1)
+    var deleteMode: Boolean = false
+        set(value) {
+            field = value
+            notifyDataSetChanged()
+        }
+
+    inner class ViewHolder(val binding: ItemAccountBinding) : RecyclerView.ViewHolder(binding.root) {
         init {
-            view.setOnClickListener {
-                val account = accounts[getBindingAdapterPosition()]
-                onItemClick(account)
+            binding.root.setOnClickListener {
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) {
+                    onItemClick(accounts[pos])
+                }
             }
         }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val v = LayoutInflater.from(parent.context)
-            .inflate(android.R.layout.simple_list_item_1, parent, false)
-        return ViewHolder(v)
+        return ViewHolder(
+            ItemAccountBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        )
     }
 
     override fun getItemCount(): Int = accounts.size
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.textView.text = accounts[position]
+        holder.binding.accountName.text = accounts[position]
+        holder.binding.deleteIndicator.visibility = if (deleteMode) View.VISIBLE else View.GONE
     }
 }

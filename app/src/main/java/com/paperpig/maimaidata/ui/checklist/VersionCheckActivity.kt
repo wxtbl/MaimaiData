@@ -19,6 +19,7 @@ import com.paperpig.maimaidata.model.Version
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.setupEdgeToEdge
 
 class VersionCheckActivity : AppCompatActivity() {
     private lateinit var binding: ActivityVersionCheckBinding
@@ -30,6 +31,11 @@ class VersionCheckActivity : AppCompatActivity() {
 
         binding = ActivityVersionCheckBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        setupEdgeToEdge(
+            topInsetView = binding.appBarLayout,
+            bottomInsetView = binding.versionCheckRecycler
+        )
 
         setSupportActionBar(binding.toolbarLayout.toolbar)
         supportActionBar?.apply {

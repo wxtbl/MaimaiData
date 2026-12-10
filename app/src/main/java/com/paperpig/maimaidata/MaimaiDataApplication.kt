@@ -6,6 +6,7 @@ import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.model.MaxNotesStats
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.ThemeHelper
 import com.paperpig.maimaidata.widgets.Settings
 
 /**
@@ -29,6 +30,9 @@ class MaimaiDataApplication : Application() {
         super.onCreate()
 
         Settings.init(this)
+
+        ThemeHelper.applyThemeMode()
+        ThemeHelper.applyDynamicColors(this)
 
         SpUtil.init(this)
 

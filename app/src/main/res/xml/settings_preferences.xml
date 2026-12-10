@@ -1,49 +1,85 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <SwitchPreference
-        app:defaultValue="true"
+    <PreferenceCategory
         app:iconSpaceReserved="false"
-        app:key="enable_show_alias"
-        app:title="@string/settings_enable_show_alias" />
+        app:title="@string/settings_category_appearance">
 
-    <SwitchPreference
-        app:defaultValue="true"
+        <ListPreference
+            app:defaultValue="system"
+            app:entries="@array/theme_mode_entries"
+            app:entryValues="@array/theme_mode_values"
+            app:iconSpaceReserved="false"
+            app:key="theme_mode"
+            app:title="@string/settings_theme_mode"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="enable_dynamic_color"
+            app:summary="@string/settings_dynamic_color_summary"
+            app:title="@string/settings_dynamic_color" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:iconSpaceReserved="false"
-        app:key="enable_alias_search"
-        app:title="@string/settings_enable_alias_search" />
+        app:title="@string/settings_category_search">
 
-    <SwitchPreference
-        app:defaultValue="false"
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="enable_show_alias"
+            app:title="@string/settings_enable_show_alias" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="enable_alias_search"
+            app:title="@string/settings_enable_alias_search" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="enable_charter_search"
+            app:title="@string/settings_enable_charter_search" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:iconSpaceReserved="false"
-        app:key="enable_charter_search"
-        app:title="@string/settings_enable_charter_search" />
+        app:title="@string/settings_category_prober">
 
-    <SwitchPreference
-        app:defaultValue="true"
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="enable_diving_fish_nickname"
+            app:title="@string/settings_use_diving_fish_nickname" />
+
+        <EditTextPreference
+            app:defaultValue=""
+            app:dialogTitle="@string/settings_nickname_dialog_title"
+            app:iconSpaceReserved="false"
+            app:key="nickname"
+            app:title="@string/settings_nickname" />
+
+        <MultiSelectListPreference
+            app:defaultValue="@array/difficulty_default"
+            app:dialogTitle="@string/settings_difficulty_pick"
+            app:entries="@array/difficulty_options"
+            app:entryValues="@array/difficulty_values"
+            app:iconSpaceReserved="false"
+            app:key="select_difficulties"
+            app:title="@string/settings_update_difficulty" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:iconSpaceReserved="false"
-        app:key="enable_diving_fish_nickname"
-        app:title="@string/settings_use_diving_fish_nickname" />
+        app:title="@string/settings_category_other">
 
-    <EditTextPreference
-        app:key="nickname"
-        app:title="@string/settings_nickname"
-        app:dialogTitle="@string/settings_nickname_dialog_title"
-        app:defaultValue=""
-        app:iconSpaceReserved="false" />
-
-    <MultiSelectListPreference
-        app:iconSpaceReserved="false"
-        app:key="select_difficulties"
-        app:title="@string/settings_update_difficulty"
-        app:dialogTitle="@string/settings_difficulty_pick"
-        app:entries="@array/difficulty_options"
-        app:entryValues="@array/difficulty_values"
-        app:defaultValue="@array/difficulty_default" />
-
-    <Preference
-        app:fragment="com.paperpig.maimaidata.ui.about.AboutFragment"
-        app:iconSpaceReserved="false"
-        app:key="jump_to_about"
-        app:title="@string/about" />
+        <Preference
+            app:fragment="com.paperpig.maimaidata.ui.about.AboutFragment"
+            app:iconSpaceReserved="false"
+            app:key="jump_to_about"
+            app:title="@string/about" />
+    </PreferenceCategory>
 
 </PreferenceScreen>

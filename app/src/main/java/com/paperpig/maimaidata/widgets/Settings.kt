@@ -33,6 +33,12 @@ object Settings {
     private const val KEY_SELECT_DIFFICULTIES = "select_difficulties"
     private val DEFAULT_SELECT = setOf("2", "3", "4")
 
+    const val KEY_THEME_MODE = "theme_mode"
+    private const val DEFAULT_THEME_MODE = "system"
+
+    const val KEY_DYNAMIC_COLOR = "enable_dynamic_color"
+    private const val DEFAULT_DYNAMIC_COLOR = true
+
 
     fun getEnableAliasSearch() =
         settingsPre.getBoolean(KEY_ALIAS_SEARCH, DEFAULT_ALIAS_SEARCH)
@@ -48,6 +54,12 @@ object Settings {
 
     fun getNickname(): String =
         settingsPre.getString(KEY_NICKNAME, DEFAULT_NICKNAME) ?: DEFAULT_NICKNAME
+
+    fun getThemeMode(): String =
+        settingsPre.getString(KEY_THEME_MODE, DEFAULT_THEME_MODE) ?: DEFAULT_THEME_MODE
+
+    fun getEnableDynamicColor(): Boolean =
+        settingsPre.getBoolean(KEY_DYNAMIC_COLOR, DEFAULT_DYNAMIC_COLOR)
 
     fun getUpdateDifficulty(): Set<Int> {
         val selectedSet =

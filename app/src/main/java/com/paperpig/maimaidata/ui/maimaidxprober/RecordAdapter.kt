@@ -1,28 +1,22 @@
 package com.paperpig.maimaidata.ui.maimaidxprober
 
-import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners
+import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
-import com.bumptech.glide.request.RequestOptions
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.MmdPlayerRtsongDividerLayoutBinding
 import com.paperpig.maimaidata.databinding.MmdPlayerRtsongLayoutBinding
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
-import com.paperpig.maimaidata.glide.GlideApp
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.ui.songdetail.SongDetailActivity
 import com.paperpig.maimaidata.utils.ConvertUtils
-import com.paperpig.maimaidata.utils.toDp
 
 class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -36,7 +30,6 @@ class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
     private var _isMatching = true
     val isMatching: Boolean
         get() = _isMatching
-
 
     private var originList = listOf<RecordEntity>()
     private var recordList = listOf<RecordEntity>()
@@ -58,13 +51,11 @@ class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
                 .sortedByDescending { it.ra }
         }
 
-
     inner class RecordHolder(binding: MmdPlayerRtsongLayoutBinding) :
         RecyclerView.ViewHolder(binding.root) {
+        val diffIndicator: View = binding.diffIndicator
         val songLevel: TextView = binding.songLevel
-        val songDiff: View = binding.songDiff
         val songJacket: ImageView = binding.songJacket
-        val songJacketContainer: FrameLayout = binding.songJacketContainer
         val songTitle: TextView = binding.songTitle
         val songAcc: TextView = binding.songAcc
         val songRating: TextView = binding.songRating
@@ -72,8 +63,6 @@ class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
         val songFcap: ImageView = binding.songFcap
         val songRank: ImageView = binding.songRank
         val songType: ImageView = binding.songType
-        val out: FrameLayout = binding.outer
-        val container: RelativeLayout = binding.container
     }
 
     inner class DividerHolder(binding: MmdPlayerRtsongDividerLayoutBinding) :
@@ -102,7 +91,41 @@ class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
         if (viewHolder is RecordHolder) {
             val context = viewHolder.itemView.context
             val record = recordList[getRealPosition(position)]
-            viewHolder.songLevel.text = record.ds.toString()
+
+            val diffShort = when (record.levelIndex) {
+                0 -> "BAS"
+                1 -> "ADV"
+                2 -> "EXP"
+                3 -> "MAS"
+                else -> "Re:MAS"
+            }
+            val diffColorRes = when (record.levelIndex) {
+                0 -> R.color.basic
+                1 -> R.color.advanced
+                2 -> R.color.expert
+                3 -> R.color.master
+                else -> R.color.remaster
+            }
+            val diffBgRes = when (record.levelIndex) {
+                0 -> R.drawable.level_basic_bg
+                1 -> R.drawable.level_advanced_bg
+                2 -> R.drawable.level_expert_bg
+                3 -> R.drawable.level_master_bg
+                else -> R.drawable.level_remaster_bg
+            }
+
+            viewHolder.diffIndicator.setBackgroundColor(ContextCompat.getColor(context, diffColorRes))
+            viewHolder.songLevel.apply {
+                text = "$diffShort ${record.ds}"
+                setBackgroundResource(diffBgRes)
+                setTextColor(
+                    ContextCompat.getColor(
+                        context,
+                        if (record.levelIndex >= 4) R.color.remaster else R.color.white
+                    )
+                )
+            }
+
             viewHolder.songTitle.text = record.title
             viewHolder.songAcc.text = String.format(
                 context.getString(R.string.maimaidx_achievement_desc), record.achievements
@@ -116,54 +139,24 @@ class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
 
             dataList.find { it.songData.id == record.songId }?.let { data ->
                 viewHolder.itemView.setOnClickListener {
-                    SongDetailActivity.actionStart(viewHolder.itemView.context, data)
+                    SongDetailActivity.actionStart(context, data)
                 }
-                GlideApp.with(context)
+                Glide.with(context)
                     .load(MaimaiDataClient.IMAGE_BASE_URL + data.songData.imageUrl)
-                    .transition(DrawableTransitionOptions.withCrossFade()).apply(
-                        RequestOptions.bitmapTransform(
-                            RoundedCorners(
-                                5.toDp().toInt(),
-                            )
-                        )
-                    ).into(viewHolder.songJacket)
-
+                    .placeholder(R.drawable.mmd_song_jacket_placeholder)
+                    .transition(DrawableTransitionOptions.withCrossFade())
+                    .into(viewHolder.songJacket)
             }
-
-
-            (viewHolder.out.background as GradientDrawable).setColor(
-                ContextCompat.getColor(
-                    context, record.getShadowColor()
-                )
-            )
-            (viewHolder.container.background as GradientDrawable).setColor(
-                ContextCompat.getColor(
-                    context, record.getBackgroundColor()
-                )
-            )
-            (viewHolder.songJacketContainer.background as GradientDrawable).setColor(
-                ContextCompat.getColor(
-                    context, record.getShadowColor()
-                )
-            )
-
 
             viewHolder.songFcap.setImageDrawable(
                 ContextCompat.getDrawable(context, record.getFcIcon())
             )
-
             viewHolder.songFsfsd.setImageDrawable(
                 ContextCompat.getDrawable(context, record.getFsIcon())
             )
-
             viewHolder.songRank.setImageDrawable(
                 ContextCompat.getDrawable(context, record.getRankIcon())
             )
-
-            viewHolder.songDiff.setBackgroundResource(
-                record.getDifficultyDiff()
-            )
-
             viewHolder.songType.setImageDrawable(
                 ContextCompat.getDrawable(context, record.getTypeIcon())
             )
@@ -173,7 +166,6 @@ class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
             } else {
                 viewHolder.dividerText.setText(R.string.new_version_divider)
             }
-
         }
     }
 
@@ -193,18 +185,9 @@ class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
 
     override fun getItemViewType(position: Int): Int {
         return if (versionType == 0) {
-            if (position == 35) {
-                TYPE_DIVIDER
-            } else {
-                TYPE_RECORD
-            }
+            if (position == 35) TYPE_DIVIDER else TYPE_RECORD
         } else {
-            if (position == 15) {
-                TYPE_DIVIDER
-            } else {
-                TYPE_RECORD
-            }
-
+            if (position == 15) TYPE_DIVIDER else TYPE_RECORD
         }
     }
 
@@ -214,5 +197,4 @@ class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
         recordList = originList
         notifyDataSetChanged()
     }
-
 }

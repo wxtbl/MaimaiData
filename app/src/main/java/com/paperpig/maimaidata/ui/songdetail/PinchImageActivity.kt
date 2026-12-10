@@ -18,7 +18,10 @@ import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityPinchImageBinding
-import com.paperpig.maimaidata.glide.GlideApp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import com.bumptech.glide.Glide
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.PictureUtils
@@ -57,6 +60,13 @@ class PinchImageActivity : AppCompatActivity() {
         binding = ActivityPinchImageBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val initialBottom = binding.coverButtonGroup.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.coverButtonGroup) { v, insets ->
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.updatePadding(bottom = initialBottom + navBars.bottom)
+            insets
+        }
+
         permissionHelper = PermissionHelper.with(this)
 
         val thumbnailUrl = intent.getStringExtra(IMAGE_URL)
@@ -65,9 +75,9 @@ class PinchImageActivity : AppCompatActivity() {
 
         val largeCoverUrl = "${MaimaiDataClient.DIVING_FISH_COVER_URL}$largeImageId.png"
 
-        GlideApp.with(this)
+        Glide.with(this)
             .load(largeCoverUrl)
-            .thumbnail(GlideApp.with(this).load(thumbnailUrl))
+            .thumbnail(Glide.with(this).load(thumbnailUrl))
             .addListener(coverLoadListener())
             .into(binding.pinchImageView)
 
@@ -148,7 +158,7 @@ class PinchImageActivity : AppCompatActivity() {
             override fun onLoadFailed(
                 e: GlideException?,
                 model: Any?,
-                target: Target<Drawable?>?,
+                target: Target<Drawable>,
                 isFirstResource: Boolean
             ): Boolean {
                 Toast.makeText(
@@ -160,10 +170,10 @@ class PinchImageActivity : AppCompatActivity() {
             }
 
             override fun onResourceReady(
-                resource: Drawable?,
-                model: Any?,
-                target: Target<Drawable?>?,
-                dataSource: DataSource?,
+                resource: Drawable,
+                model: Any,
+                target: Target<Drawable>?,
+                dataSource: DataSource,
                 isFirstResource: Boolean
             ): Boolean {
                 //加载完成显示按钮

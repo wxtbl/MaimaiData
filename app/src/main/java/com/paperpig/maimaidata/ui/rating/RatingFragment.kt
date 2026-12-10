@@ -20,7 +20,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.MenuProvider
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.afollestad.materialdialogs.MaterialDialog
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.crawler.CrawlerCaller
 import com.paperpig.maimaidata.crawler.WechatCrawlerListener
@@ -51,7 +52,7 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
     private lateinit var resultAdapter: RatingResultAdapter
 
     private val proberUpdateDialog by lazy { ProberUpdateDialog(requireContext()) }
-    private lateinit var proberUpdateTipsDialog: MaterialDialog
+    private var proberUpdateTipsDialog: AlertDialog? = null
 
 
     private val httpServiceIntent by lazy {
@@ -85,17 +86,13 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
         if (SpUtil.getUserName().isEmpty()) {
             binding.accountText.setText(R.string.no_logged_in)
             binding.proberQueryBtn.visibility = View.GONE
+            binding.proberActionSpacer.visibility = View.GONE
             binding.proberLoginBtn.setText(R.string.login)
-            binding.proberLoginBtn.layoutParams = binding.proberLoginBtn.layoutParams.apply {
-                width = (260 * binding.root.context.resources.displayMetrics.density).toInt()
-            }
         } else {
             binding.accountText.text = SpUtil.getUserName()
             binding.proberQueryBtn.visibility = View.VISIBLE
+            binding.proberActionSpacer.visibility = View.VISIBLE
             binding.proberLoginBtn.setText(R.string.change_account)
-            binding.proberLoginBtn.layoutParams = binding.proberLoginBtn.layoutParams.apply {
-                width = (120 * binding.root.context.resources.displayMetrics.density).toInt()
-            }
         }
     }
 
@@ -114,10 +111,6 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
 
         binding.proberQueryBtn.setOnClickListener {
             startActivity(Intent(context, ProberActivity::class.java))
-        }
-
-        binding.proberLoginBtn.setOnClickListener {
-            startActivity(Intent(context, LoginActivity::class.java))
         }
 
         binding.proberLevelCheckBtn.setOnClickListener {
@@ -365,11 +358,12 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
     override fun onStartAuth() {
         binding.proberProxySimpleText.text = ""
         binding.proberProxyIndicator.isIndeterminate = true
-        binding.proberProxyStatusGroup.visibility = View.VISIBLE
+        binding.proberProxyIndicator.visibility = View.VISIBLE
+        binding.proberProxyStatusContainer.visibility = View.VISIBLE
     }
 
     override fun onFinishUpdate() {
-        binding.proberProxyIndicator.visibility = View.INVISIBLE
+        binding.proberProxyIndicator.visibility = View.GONE
         stopHttpService()
     }
 
@@ -379,7 +373,7 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
             .format(System.currentTimeMillis())
         proberUpdateDialog.appendText("[$timestamp] $e\n")
         binding.proberProxySimpleText.text = "[$timestamp] $e"
-        binding.proberProxyIndicator.visibility = View.INVISIBLE
+        binding.proberProxyIndicator.visibility = View.GONE
         stopHttpService()
     }
 
@@ -390,20 +384,20 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
     }
 
     private fun showHelpDialog() {
-        if (::proberUpdateTipsDialog.isInitialized) {
-            proberUpdateTipsDialog.show()
+        if (proberUpdateTipsDialog != null) {
+            proberUpdateTipsDialog?.show()
         } else {
-            var helpStringBuilder = ""
-            helpStringBuilder = getString(R.string.prober_update_content_step1) + "\n" +
-                    getString(R.string.prober_update_content_step2) + "\n" +
-                    getString(R.string.prober_update_content_step3) + "\n" +
-                    getString(R.string.prober_update_content_step4) + "\n"
+            val helpStringBuilder = getString(R.string.prober_update_content_step1) + "\n\n" +
+                    getString(R.string.prober_update_content_step2) + "\n\n" +
+                    getString(R.string.prober_update_content_step3) + "\n\n" +
+                    getString(R.string.prober_update_content_step4)
 
-            proberUpdateTipsDialog = MaterialDialog.Builder(requireContext())
-                .title(getString(R.string.prober_update_help))
-                .content(helpStringBuilder)
-                .build()
-            proberUpdateTipsDialog.show()
+            proberUpdateTipsDialog = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(getString(R.string.prober_update_help))
+                .setMessage(helpStringBuilder)
+                .setPositiveButton(R.string.common_confirm, null)
+                .create()
+            proberUpdateTipsDialog?.show()
         }
     }
 }

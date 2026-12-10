@@ -1,186 +1,153 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.MaimaiData.Card.Outlined"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="8dp"
-    android:layout_marginBottom="8dp"
-    android:layout_marginLeft="16dp"
-    android:layout_marginRight="16dp"
-    tools:background="#333">
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="5dp"
+    android:clickable="true"
+    android:focusable="true">
 
-    <FrameLayout
-        android:id="@+id/outer"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
-        android:background="@drawable/mmd_player_rtsong_bg"
-        android:paddingStart="2dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="4dp"
-        android:paddingBottom="4dp">
+        android:orientation="horizontal">
 
-        <RelativeLayout
-            android:id="@+id/container"
-            android:layout_width="match_parent"
+        <!-- Left Difficulty Accent Bar -->
+        <View
+            android:id="@+id/diff_indicator"
+            android:layout_width="4dp"
+            android:layout_height="match_parent"
+            tools:background="@color/master" />
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="@drawable/mmd_player_rtsong_container_bg">
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp">
 
-            <View
-                android:id="@+id/song_diff"
-                android:layout_width="match_parent"
-                android:layout_height="25dp"
-                android:layout_marginTop="4dp"
-                android:background="@drawable/mmd_player_rtsong_diff_mst" />
-
-            <TextView
-                android:id="@+id/song_level"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:layout_alignParentTop="true"
-                android:layout_alignParentEnd="true"
-                android:layout_marginTop="13dp"
-                android:layout_marginEnd="4dp"
-                android:background="@drawable/mmd_player_rtsong_level_bg"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:paddingTop="16dp"
-                android:textColor="#333"
-                android:textSize="18sp"
-                tools:text="11+" />
-
-            <FrameLayout
-                android:id="@+id/song_jacket_container"
-                android:layout_width="60dp"
-                android:layout_height="60dp"
-                android:layout_below="@+id/song_diff"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="4dp"
-                android:background="@drawable/mmd_player_rtsong_jacket_bg"
-                android:padding="2dp">
-
-                <ImageView
-                    android:id="@+id/song_jacket"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-            </FrameLayout>
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/song_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_alignTop="@+id/song_jacket_container"
-                android:layout_alignBottom="@+id/song_level"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="2dp"
-                android:layout_marginEnd="4dp"
-                android:layout_toStartOf="@+id/song_level"
-                android:layout_toEndOf="@+id/song_jacket_container"
-                android:background="@drawable/mmd_player_rtsong_title_bg"
-                android:ellipsize="marquee"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:gravity="center_vertical"
-                android:includeFontPadding="false"
-                android:marqueeRepeatLimit="marquee_forever"
-                android:paddingStart="6dp"
-                android:paddingEnd="6dp"
-                android:scrollHorizontally="true"
-                android:singleLine="true"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                tools:text="私の中の幻想的世界観及びその顕現を想起させたある現実での出来事に関する一考察" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/song_acc"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/song_title"
-                android:layout_alignStart="@+id/song_title"
-                android:layout_alignBottom="@+id/song_jacket_container"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="2dp"
-                android:layout_toEndOf="@+id/song_jacket_container"
-                android:background="@drawable/mmd_player_rtsong_other_info_bg"
-                android:gravity="center_vertical"
-                android:includeFontPadding="false"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp"
-                android:textColor="#333"
-                android:textSize="10sp"
-                tools:ignore="SmallSp"
-                tools:text="100.9999%" />
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/song_jacket"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.MaimaiData.CornerMedium"
+                tools:src="@drawable/mmd_song_jacket_placeholder" />
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_alignTop="@+id/song_acc"
-                android:layout_alignBottom="@+id/song_acc"
-                android:layout_marginStart="4dp"
-                android:layout_toEndOf="@+id/song_acc"
-                android:background="@drawable/mmd_player_rtsong_other_info_bg"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp">
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-                <ImageView
-                    android:layout_width="33dp"
-                    android:layout_height="13dp"
-                    android:src="@drawable/mmd_player_rtsong_rating_icon" />
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/song_rating"
-                    android:layout_width="wrap_content"
+                <!-- Row 1: Diff + DS Badge + Type -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:gravity="center_vertical"
-                    android:includeFontPadding="false"
-                    android:textColor="#333"
-                    android:textSize="10sp"
-                    tools:ignore="SmallSp"
-                    tools:text="211/211" />
+                    android:orientation="horizontal">
 
+                    <TextView
+                        android:id="@+id/song_level"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        tools:background="@drawable/level_master_bg"
+                        tools:text="MAS 14.3" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <ImageView
+                        android:id="@+id/song_type"
+                        android:layout_width="52dp"
+                        android:layout_height="16dp"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitEnd"
+                        tools:src="@drawable/mmd_player_rtsong_icon_dx" />
+                </LinearLayout>
+
+                <!-- Row 2: Title -->
+                <TextView
+                    android:id="@+id/song_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold"
+                    tools:text="私の中の幻想的世界観" />
+
+                <!-- Row 3: Acc + Rating + Badges -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/song_acc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                        android:textColor="?attr/colorPrimary"
+                        android:textStyle="bold"
+                        tools:text="100.5123%" />
+
+                    <TextView
+                        android:id="@+id/song_rating"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/md3_badge_pill_bg"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="1dp"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+                        android:textColor="?attr/colorOnSecondaryContainer"
+                        android:textStyle="bold"
+                        tools:text="312/320" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <ImageView
+                        android:id="@+id/song_rank"
+                        android:layout_width="40dp"
+                        android:layout_height="20dp"
+                        android:adjustViewBounds="true"
+                        tools:src="@drawable/mmd_player_rtsong_sssp" />
+
+                    <ImageView
+                        android:id="@+id/song_fcap"
+                        android:layout_width="20dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="3dp"
+                        tools:src="@drawable/mmd_player_rtsong_app" />
+
+                    <ImageView
+                        android:id="@+id/song_fsfsd"
+                        android:layout_width="20dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="2dp"
+                        tools:src="@drawable/mmd_player_rtsong_fsdp" />
+                </LinearLayout>
             </LinearLayout>
-
-            <ImageView
-                android:id="@+id/song_fsfsd"
-                android:layout_width="24dp"
-                android:layout_height="26dp"
-                android:layout_below="@+id/song_level"
-                android:layout_alignParentEnd="true"
-                android:layout_marginTop="4dp"
-                android:layout_marginEnd="4dp"
-                android:src="@drawable/mmd_player_rtsong_fsdp" />
-
-            <ImageView
-                android:id="@+id/song_fcap"
-                android:layout_width="24dp"
-                android:layout_height="26dp"
-                android:layout_alignTop="@+id/song_fsfsd"
-                android:layout_marginEnd="4dp"
-                android:layout_toStartOf="@+id/song_fsfsd"
-                android:src="@drawable/mmd_player_rtsong_app" />
-
-            <ImageView
-                android:id="@+id/song_rank"
-                android:layout_width="51dp"
-                android:layout_height="26dp"
-                android:layout_alignTop="@+id/song_fcap"
-                android:layout_marginTop="1dp"
-                android:layout_toStartOf="@+id/song_fcap"
-                android:src="@drawable/mmd_player_rtsong_sssp" />
-
-        </RelativeLayout>
-
-    </FrameLayout>
-
-    <ImageView
-        android:id="@+id/song_type"
-        android:layout_width="64dp"
-        android:layout_height="18dp"
-        android:layout_gravity="end|top"
-        android:layout_marginEnd="4dp"
-        android:src="@drawable/mmd_player_rtsong_icon_dx" />
-</FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

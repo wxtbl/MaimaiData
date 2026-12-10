@@ -11,17 +11,15 @@ import com.paperpig.maimaidata.utils.SpUtil
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-
 class AboutFragment : PreferenceFragmentCompat() {
     companion object {
-        const val PROJECT_URL = "https://github.com/PaperPig/MaimaiData"
-        const val FEEDBACK_URL = "https://github.com/PaperPig/MaimaiData/issues"
+        const val PROJECT_URL = "https://github.com/wxtbl/MaimaiData"
+        const val UPSTREAM_URL = "https://github.com/PaperPig/MaimaiData"
+        const val FEEDBACK_URL = "https://github.com/wxtbl/MaimaiData/issues"
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.abot_preferences, rootKey)
-
-
 
         findPreference<Preference>("version")?.summary = BuildConfig.VERSION_NAME
         findPreference<Preference>("base_data_version")?.summary = SpUtil.getDataVersion()
@@ -33,6 +31,13 @@ class AboutFragment : PreferenceFragmentCompat() {
             summary = PROJECT_URL
             setOnPreferenceClickListener {
                 openUrl(PROJECT_URL)
+                true
+            }
+        }
+        findPreference<Preference>("forked_from")?.apply {
+            summary = UPSTREAM_URL
+            setOnPreferenceClickListener {
+                openUrl(UPSTREAM_URL)
                 true
             }
         }

@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityFinaleToDxBinding
 import com.paperpig.maimaidata.utils.getInt
+import com.paperpig.maimaidata.utils.setupEdgeToEdge
 
 class FinaleToDxActivity : AppCompatActivity() {
     private lateinit var binding: ActivityFinaleToDxBinding
@@ -48,6 +49,12 @@ class FinaleToDxActivity : AppCompatActivity() {
         binding = ActivityFinaleToDxBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupEdgeToEdge(
+            topInsetView = binding.appBarLayout,
+            bottomInsetView = binding.scrollContainer,
+            includeImeBottom = true
+        )
+
         setSupportActionBar(binding.toolbarLayout.toolbar)
         supportActionBar?.apply {
             setDisplayHomeAsUpEnabled(true)
@@ -86,6 +93,10 @@ class FinaleToDxActivity : AppCompatActivity() {
                 breakCount = breakPerfect + breakGreat + breakGood + breakMiss
 
                 dxTotalScore = tapCount * 10 + holdCount * 20 + slideCount * 30 + breakCount * 50
+                if (dxTotalScore == 0) {
+                    Toast.makeText(this@FinaleToDxActivity, "请输入音符数据", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
                 dxPlayMaxScore = tapPerfect * 10 + tapGreat * 8 + tapGood * 5 +
                         holdPerfect * 20 + holdGreat * 16 + holdGood * 10 +
                         slidePerfect * 30 + slideGreat * 24 + slideGood * 15 +

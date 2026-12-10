@@ -23,7 +23,6 @@ import com.paperpig.maimaidata.utils.SpUtil
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-
 class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs),
     Slider.OnSliderTouchListener {
     private var listener: OnSearchListener? = null
@@ -38,7 +37,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
 
     val transition: Transition by lazy {
         AutoTransition().apply {
-            duration = 150
+            duration = 160
         }
     }
 
@@ -68,7 +67,6 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         binding.versionDx2026Checkbox,
     )
 
-
     init {
         searchLevelString = levels[0]
         binding.levelText.text = context.getString(R.string.search_level_string, searchLevelString)
@@ -76,35 +74,55 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         binding.levelSlider.apply {
             setLabelFormatter { value ->
                 val index = value.toInt()
+                val label = levels.getOrNull(index) ?: "UNKNOWN"
+                context.getString(R.string.search_level_string, label)
+            }
+            addOnChangeListener { _, value, _ ->
+                val index = value.toInt()
                 searchLevelString = levels.getOrNull(index) ?: "UNKNOWN"
-                context.getString(R.string.search_level_string, searchLevelString)
+                if (!binding.levelDsSwitch.isChecked) {
+                    binding.levelText.text =
+                        context.getString(R.string.search_level_string, searchLevelString)
+                }
             }
             addOnSliderTouchListener(this@SearchLayout)
         }
 
-        binding.levelDsIntSlider.addOnSliderTouchListener(this)
-
-        binding.levelDsDecimalSlider.addOnSliderTouchListener(this)
-
-        binding.levelDsSwitch.setOnCheckedChangeListener { _, checked ->
-            binding.searchLayout.apply {
-                TransitionManager.beginDelayedTransition(binding.searchLayout, transition)
-                if (checked) {
-                    binding.levelText.text =
-                        context.getString(R.string.search_level_ds, searchLevelDs)
-
-                    binding.dsGroup.visibility = VISIBLE
-                    binding.levelGroup.visibility = GONE
-                } else {
-                    binding.levelText.text =
-                        context.getString(R.string.search_level_string, searchLevelString)
-
-                    binding.dsGroup.visibility = GONE
-                    binding.levelGroup.visibility = VISIBLE
-                }
+        val updateDsText = {
+            searchLevelDs =
+                binding.levelDsIntSlider.value + binding.levelDsDecimalSlider.value / 10f
+            if (binding.levelDsSwitch.isChecked) {
+                binding.levelText.text =
+                    context.getString(R.string.search_level_ds, searchLevelDs)
             }
         }
 
+        binding.levelDsIntSlider.apply {
+            addOnChangeListener { _, _, _ -> updateDsText() }
+            addOnSliderTouchListener(this@SearchLayout)
+        }
+
+        binding.levelDsDecimalSlider.apply {
+            addOnChangeListener { _, _, _ -> updateDsText() }
+            addOnSliderTouchListener(this@SearchLayout)
+        }
+
+        binding.levelDsSwitch.setOnCheckedChangeListener { _, checked ->
+            TransitionManager.beginDelayedTransition(binding.searchLayout, transition)
+            if (checked) {
+                binding.levelText.text =
+                    context.getString(R.string.search_level_ds, searchLevelDs)
+                binding.dsSlidersContainer.visibility = VISIBLE
+                binding.levelSlider.visibility = GONE
+                binding.levelSortSpinner.visibility = GONE
+            } else {
+                binding.levelText.text =
+                    context.getString(R.string.search_level_string, searchLevelString)
+                binding.dsSlidersContainer.visibility = GONE
+                binding.levelSlider.visibility = VISIBLE
+                binding.levelSortSpinner.visibility = VISIBLE
+            }
+        }
 
         binding.searchButton.setOnClickListener {
             search()
@@ -148,10 +166,8 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
                 search()
             }
             layoutManager = object : FlexboxLayoutManager(context) {
-
                 val fixMaxLine = 2
 
-                //超出2行的内容不显示
                 override fun getFlexLinesInternal(): MutableList<FlexLine> {
                     val originList = super.getFlexLinesInternal()
                     val size = originList.size
@@ -173,8 +189,9 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
     }
 
     private fun search() {
+        val query = binding.searchEditText.text?.toString() ?: ""
         listener?.onSearch(
-            binding.searchEditText.text.toString(),
+            query,
             getSortCheck(),
             getVersionCheck(),
             if (binding.levelDsSwitch.isChecked) null else searchLevelString,
@@ -183,7 +200,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
                 .setScale(1, RoundingMode.HALF_UP).toDouble() else null,
             binding.favorCheckbox.isChecked
         )
-        updateHistoryRecyclerView(binding.searchEditText.text.toString())
+        updateHistoryRecyclerView(query)
         binding.searchEditText.clearFocus()
     }
 
@@ -214,6 +231,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
             isFavor: Boolean
         )
     }
+
     private fun updateHistoryRecyclerView(searchText: String) {
         if (searchText.isNotEmpty()) {
             SpUtil.saveSearchHistory(searchText)
@@ -223,7 +241,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
                 (binding.searchHistoryRecyclerView.adapter as? HistoryAdapter)?.updateData(
                     updatedHistory
                 )
-            }, 500)
+            }, 300)
         }
     }
 
@@ -233,24 +251,19 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         (binding.searchHistoryRecyclerView.adapter as? HistoryAdapter)?.updateData(emptyList())
     }
 
-
     private fun setSearchHistoryGroupVisible(isShow: Boolean) {
-        binding.searchLayout.apply {
-            if (isShow == (binding.searchHistoryGroup.isVisible)) {
-                return
-            }
-            TransitionManager.beginDelayedTransition(binding.searchLayout, transition)
-            binding.searchHistoryGroup.visibility = if (isShow) VISIBLE else GONE
+        if (isShow == binding.searchHistoryContainer.isVisible) {
+            return
         }
+        TransitionManager.beginDelayedTransition(binding.searchLayout, transition)
+        binding.searchHistoryContainer.visibility = if (isShow) VISIBLE else GONE
     }
 
     interface OnSearchResultListener {
         fun onResult(list: List<SongData>)
     }
 
-    override fun onStartTrackingTouch(slider: Slider) {
-
-    }
+    override fun onStartTrackingTouch(slider: Slider) {}
 
     override fun onStopTrackingTouch(slider: Slider) {
         when (slider) {
@@ -263,7 +276,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
 
             binding.levelDsIntSlider, binding.levelDsDecimalSlider -> {
                 searchLevelDs =
-                    binding.levelDsIntSlider.value + binding.levelDsDecimalSlider.value / 10
+                    binding.levelDsIntSlider.value + binding.levelDsDecimalSlider.value / 10f
                 binding.levelText.text =
                     context.getString(R.string.search_level_ds, searchLevelDs)
             }
@@ -277,18 +290,20 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
 
         class HistoryViewHolder(binding: ItemSearchHistoryBinding) :
             RecyclerView.ViewHolder(binding.root) {
-            val textView = binding.historyItemText
+            val chip = binding.historyItemText
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): HistoryViewHolder {
-            val binding = ItemSearchHistoryBinding.inflate(LayoutInflater.from(parent.context))
+            val binding = ItemSearchHistoryBinding.inflate(
+                LayoutInflater.from(parent.context), parent, false
+            )
             return HistoryViewHolder(binding)
         }
 
         override fun onBindViewHolder(holder: HistoryViewHolder, position: Int) {
             val item = historyList[position]
-            holder.textView.text = item
-            holder.itemView.setOnClickListener { onItemClick(item) }
+            holder.chip.text = item
+            holder.chip.setOnClickListener { onItemClick(item) }
         }
 
         override fun getItemCount(): Int = historyList.size

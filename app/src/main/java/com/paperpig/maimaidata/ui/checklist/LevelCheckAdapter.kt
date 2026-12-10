@@ -15,7 +15,7 @@ import com.paperpig.maimaidata.databinding.ItemLevelHeaderBinding
 import com.paperpig.maimaidata.databinding.ItemSongCheckBinding
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
-import com.paperpig.maimaidata.glide.GlideApp
+import com.bumptech.glide.Glide
 import com.paperpig.maimaidata.model.DsSongData
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.ui.songdetail.SongDetailActivity
@@ -163,14 +163,14 @@ class LevelCheckAdapter(
                         holder.itemView.context, getBorderColor(data.levelIndex)
                     )
                 )
-                GlideApp.with(holder.itemView.context)
+                Glide.with(holder.itemView.context)
                     .load(MaimaiDataClient.IMAGE_BASE_URL + data.imageUrl).into(holder.songJacket)
             }
             if (data.type == Constants.CHART_TYPE_DX) {
-                GlideApp.with(holder.itemView.context).load(R.drawable.ic_deluxe)
+                Glide.with(holder.itemView.context).load(R.drawable.ic_deluxe)
                     .into(holder.songType)
             } else {
-                GlideApp.with(holder.itemView.context).clear(holder.songType)
+                Glide.with(holder.itemView.context).clear(holder.songType)
             }
 
             recordList.find { it.songId == data.songId && it.levelIndex == data.levelIndex }
@@ -182,7 +182,7 @@ class LevelCheckAdapter(
                         )
                     when (displayMode) {
                         0 -> {
-                            GlideApp.with(holder.itemView.context).load(record.getRankIcon())
+                            Glide.with(holder.itemView.context).load(record.getRankIcon())
                                 .override(
                                     50.toDp().toInt(),
                                     22.toDp().toInt()
@@ -191,7 +191,7 @@ class LevelCheckAdapter(
                         }
 
                         1 -> {
-                            GlideApp.with(holder.itemView.context).load(record.getFcIcon())
+                            Glide.with(holder.itemView.context).load(record.getFcIcon())
                                 .override(
                                     30.toDp().toInt(),
                                     30.toDp().toInt()
@@ -200,7 +200,7 @@ class LevelCheckAdapter(
                         }
 
                         2 -> {
-                            GlideApp.with(holder.itemView.context).load(record.getFsIcon())
+                            Glide.with(holder.itemView.context).load(record.getFsIcon())
                                 .override(
                                     30.toDp().toInt(),
                                     30.toDp().toInt()

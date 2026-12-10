@@ -15,7 +15,7 @@ import com.paperpig.maimaidata.databinding.ItemLevelHeaderBinding
 import com.paperpig.maimaidata.databinding.ItemSongCheckBinding
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
-import com.paperpig.maimaidata.glide.GlideApp
+import com.bumptech.glide.Glide
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.ui.songdetail.SongDetailActivity
 import com.paperpig.maimaidata.utils.toDp
@@ -143,7 +143,7 @@ class VersionCheckAdapter(
                         holder.itemView.context, R.color.master
                     )
                 )
-                GlideApp.with(holder.itemView.context)
+                Glide.with(holder.itemView.context)
                     .load(MaimaiDataClient.IMAGE_BASE_URL + data.songData.imageUrl)
                     .into(this)
             }
@@ -158,7 +158,7 @@ class VersionCheckAdapter(
                         )
                     when (displayMode) {
                         0 -> {
-                            GlideApp.with(holder.itemView.context).load(record.getRankIcon())
+                            Glide.with(holder.itemView.context).load(record.getRankIcon())
                                 .override(
                                     50.toDp().toInt(),
                                     22.toDp().toInt()
@@ -167,7 +167,7 @@ class VersionCheckAdapter(
                         }
 
                         1 -> {
-                            GlideApp.with(holder.itemView.context).load(record.getFcIcon())
+                            Glide.with(holder.itemView.context).load(record.getFcIcon())
                                 .override(
                                     30.toDp().toInt(),
                                     30.toDp().toInt()
@@ -176,7 +176,7 @@ class VersionCheckAdapter(
                         }
 
                         2 -> {
-                            GlideApp.with(holder.itemView.context).load(record.getFsIcon())
+                            Glide.with(holder.itemView.context).load(record.getFsIcon())
                                 .override(
                                     30.toDp().toInt(),
                                     30.toDp().toInt()

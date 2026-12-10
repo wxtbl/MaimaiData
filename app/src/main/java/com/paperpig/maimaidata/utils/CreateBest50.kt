@@ -17,7 +17,7 @@ import androidx.core.graphics.scale
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
-import com.paperpig.maimaidata.glide.GlideApp
+import com.bumptech.glide.Glide
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.widgets.Settings
 import kotlinx.coroutines.Dispatchers
@@ -213,11 +213,11 @@ object CreateBest50 {
 
         //绘制曲封
         val jacketBitmap: Bitmap = try {
-            GlideApp.with(context).asBitmap().override(158, 155).centerCrop()
+            Glide.with(context).asBitmap().override(158, 155).centerCrop()
                 .load(MaimaiDataClient.IMAGE_BASE_URL + find!!.songData.imageUrl).submit()
                 .get()
         } catch (_: Exception) {
-            GlideApp.with(context).asBitmap().override(158, 155).centerCrop()
+            Glide.with(context).asBitmap().override(158, 155).centerCrop()
                 .load(R.drawable.mmd_song_jacket_placeholder).submit().get()
         }
         canvas.drawBitmap(jacketBitmap, 21f, 24f, null)

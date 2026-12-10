@@ -1,56 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#125BB8</color>
+    <!-- Material Design 3 Light Color Scheme (Seed: Maimai Blue #125BB8) -->
+    <color name="md_theme_primary">#195BB6</color>
+    <color name="md_theme_onPrimary">#FFFFFF</color>
+    <color name="md_theme_primaryContainer">#D8E2FF</color>
+    <color name="md_theme_onPrimaryContainer">#001A41</color>
+
+    <color name="md_theme_secondary">#565E71</color>
+    <color name="md_theme_onSecondary">#FFFFFF</color>
+    <color name="md_theme_secondaryContainer">#DBE2F9</color>
+    <color name="md_theme_onSecondaryContainer">#131B2C</color>
+
+    <color name="md_theme_tertiary">#715573</color>
+    <color name="md_theme_onTertiary">#FFFFFF</color>
+    <color name="md_theme_tertiaryContainer">#FBD7FC</color>
+    <color name="md_theme_onTertiaryContainer">#29132D</color>
+
+    <color name="md_theme_error">#BA1A1A</color>
+    <color name="md_theme_onError">#FFFFFF</color>
+    <color name="md_theme_errorContainer">#FFDAD6</color>
+    <color name="md_theme_onErrorContainer">#410002</color>
+
+    <color name="md_theme_background">#F9F9FF</color>
+    <color name="md_theme_onBackground">#191B20</color>
+    <color name="md_theme_surface">#F9F9FF</color>
+    <color name="md_theme_onSurface">#191B20</color>
+    <color name="md_theme_surfaceVariant">#E1E2EC</color>
+    <color name="md_theme_onSurfaceVariant">#44474F</color>
+    <color name="md_theme_outline">#74777F</color>
+    <color name="md_theme_outlineVariant">#C4C6D0</color>
+
+    <color name="md_theme_inverseSurface">#2E3036</color>
+    <color name="md_theme_inverseOnSurface">#F0F0F7</color>
+    <color name="md_theme_inversePrimary">#ADC6FF</color>
+
+    <color name="md_theme_surfaceContainerLowest">#FFFFFF</color>
+    <color name="md_theme_surfaceContainerLow">#F3F3FA</color>
+    <color name="md_theme_surfaceContainer">#EDEDF4</color>
+    <color name="md_theme_surfaceContainerHigh">#E7E8EE</color>
+    <color name="md_theme_surfaceContainerHighest">#E2E2E9</color>
+
+    <!-- Legacy / Compatibility Aliases -->
+    <color name="colorPrimary">@color/md_theme_primary</color>
     <color name="colorPrimaryDark">#0B3871</color>
-    <color name="colorAccent">#125BB8</color>
+    <color name="colorAccent">@color/md_theme_primary</color>
 
-    <color name="white">#ffffff</color>
+    <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
-    <color name="gray">#8B8B8B</color>
-    <color name="basic">#6FD43D</color>
-    <color name="advanced">#F8B709</color>
-    <color name="expert">#FF818D</color>
-    <color name="master">#9F51DC</color>
-    <color name="remaster">#CB5EEA</color>
-    <color name="level_utage">#B12876</color>
-    <color name="comment_bg">#053264</color>
-    <color name="divider">#E0E0E0</color>
-    <color name="textColor">#333333</color>
-    <color name="remaster_border">#EDD2F1</color>
+    <color name="gray">#757780</color>
+    <color name="divider">@color/md_theme_outlineVariant</color>
+    <color name="textColor">@color/md_theme_onSurface</color>
 
+    <!-- Maimai Difficulty Semantic Colors -->
+    <color name="basic">#4CAF50</color>
+    <color name="advanced">#E59A00</color>
+    <color name="expert">#E85566</color>
+    <color name="master">#8E44AD</color>
+    <color name="remaster">#AB47BC</color>
+    <color name="remaster_bg">#F3E5F5</color>
+    <color name="remaster_border">#CE93D8</color>
+    <color name="level_utage">#B82578</color>
+    <color name="comment_bg">#E7E8EE</color>
 
-    <color name="pop">#FF9C24</color>
-    <color name="pop_stroke">#FFD21F</color>
-    <color name="vocal">#12B4FF</color>
-    <color name="vocal_stroke">#7ED6FF</color>
-    <color name="touhou">#CA6FEB</color>
-    <color name="touhou_stroke">#E8A7FF</color>
-    <color name="variety">#6AE03F</color>
-    <color name="variety_stroke">#BAFBA3</color>
-    <color name="maimai">#FF4646</color>
-    <color name="maimai_stroke">#FFA7A7</color>
-    <color name="gekichuni">#319DF8</color>
-    <color name="gekichuni_stroke">#99D1FF</color>
-    <color name="utage">#DC39B8</color>
-    <color name="utage_stroke">#B12876</color>
+    <!-- Maimai Genre Semantic Colors -->
+    <color name="pop">#F58B16</color>
+    <color name="pop_stroke">#FFCA28</color>
+    <color name="vocal">#039BE5</color>
+    <color name="vocal_stroke">#4FC3F7</color>
+    <color name="touhou">#AB47BC</color>
+    <color name="touhou_stroke">#CE93D8</color>
+    <color name="variety">#43A047</color>
+    <color name="variety_stroke">#81C784</color>
+    <color name="maimai">#E53935</color>
+    <color name="maimai_stroke">#EF9A9A</color>
+    <color name="gekichuni">#1E88E5</color>
+    <color name="gekichuni_stroke">#64B5F6</color>
+    <color name="utage">#C2185B</color>
+    <color name="utage_stroke">#F06292</color>
 
+    <!-- Judgement & Score Semantic Colors -->
+    <color name="great">#E03E86</color>
+    <color name="good">#2E9E47</color>
+    <color name="miss">#6C707A</color>
+    <color name="notes_type_bg_color">@color/md_theme_secondaryContainer</color>
 
-    <color name="great">#F75EA3</color>
-    <color name="good">#2FCA4C</color>
-    <color name="miss">#868686</color>
-    <color name="notes_type_bg_color">#0B3871</color>
-
-    <color name="mmd_player_rtsong_bsc_main">#6FE163</color>
-    <color name="mmd_player_rtsong_bsc_dark">#025235</color>
-    <color name="mmd_player_rtsong_adv_main">#F8DF3B</color>
+    <!-- Best50 / Record Colors (preserved for CreateBest50 & difficulty indicators) -->
+    <color name="mmd_player_rtsong_bsc_main">#4CAF50</color>
+    <color name="mmd_player_rtsong_bsc_dark">#1B5E20</color>
+    <color name="mmd_player_rtsong_adv_main">#F5A623</color>
     <color name="mmd_player_rtsong_adv_dark">#C7450C</color>
-    <color name="mmd_player_rtsong_exp_main">#FF818D</color>
-    <color name="mmd_player_rtsong_exp_dark">#C02138</color>
-    <color name="mmd_player_rtsong_mst_main">#C27FF4</color>
+    <color name="mmd_player_rtsong_exp_main">#E85566</color>
+    <color name="mmd_player_rtsong_exp_dark">#B71C1C</color>
+    <color name="mmd_player_rtsong_mst_main">#9B51E0</color>
     <color name="mmd_player_rtsong_mst_dark">#671B8D</color>
-    <color name="mmd_player_rtsong_rem_main">#E5DDEA</color>
+    <color name="mmd_player_rtsong_rem_main">#CE93D8</color>
     <color name="mmd_player_rtsong_rem_dark">#8C2DD5</color>
 
-    <color name="mmd_color_red">#FF4646</color>
-    <color name="mmd_color_green">#2FCA4C</color>
+    <color name="mmd_color_red">#D32F2F</color>
+    <color name="mmd_color_green">#2E7D32</color>
 </resources>

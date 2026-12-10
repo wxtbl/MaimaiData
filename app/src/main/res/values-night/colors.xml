@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material Design 3 Dark Color Scheme (Seed: Maimai Blue #125BB8) -->
+    <color name="md_theme_primary">#ADC6FF</color>
+    <color name="md_theme_onPrimary">#002E69</color>
+    <color name="md_theme_primaryContainer">#004494</color>
+    <color name="md_theme_onPrimaryContainer">#D8E2FF</color>
+
+    <color name="md_theme_secondary">#BFC6DC</color>
+    <color name="md_theme_onSecondary">#293041</color>
+    <color name="md_theme_secondaryContainer">#3F4759</color>
+    <color name="md_theme_onSecondaryContainer">#DBE2F9</color>
+
+    <color name="md_theme_tertiary">#DFBBDE</color>
+    <color name="md_theme_onTertiary">#402843</color>
+    <color name="md_theme_tertiaryContainer">#583E5B</color>
+    <color name="md_theme_onTertiaryContainer">#FBD7FC</color>
+
+    <color name="md_theme_error">#FFB4AB</color>
+    <color name="md_theme_onError">#690005</color>
+    <color name="md_theme_errorContainer">#93000A</color>
+    <color name="md_theme_onErrorContainer">#FFDAD6</color>
+
+    <color name="md_theme_background">#111318</color>
+    <color name="md_theme_onBackground">#E2E2E9</color>
+    <color name="md_theme_surface">#111318</color>
+    <color name="md_theme_onSurface">#E2E2E9</color>
+    <color name="md_theme_surfaceVariant">#44474F</color>
+    <color name="md_theme_onSurfaceVariant">#C4C6D0</color>
+    <color name="md_theme_outline">#8E9099</color>
+    <color name="md_theme_outlineVariant">#44474F</color>
+
+    <color name="md_theme_inverseSurface">#E2E2E9</color>
+    <color name="md_theme_inverseOnSurface">#2E3036</color>
+    <color name="md_theme_inversePrimary">#195BB6</color>
+
+    <color name="md_theme_surfaceContainerLowest">#0C0E13</color>
+    <color name="md_theme_surfaceContainerLow">#191B20</color>
+    <color name="md_theme_surfaceContainer">#1D2024</color>
+    <color name="md_theme_surfaceContainerHigh">#282A2F</color>
+    <color name="md_theme_surfaceContainerHighest">#33353A</color>
+
+    <!-- Tuned Semantic Colors for Dark Surface Readability -->
+    <color name="basic">#66BB6A</color>
+    <color name="advanced">#FFB74D</color>
+    <color name="expert">#F06277</color>
+    <color name="master">#BA68C8</color>
+    <color name="remaster">#E1BEE7</color>
+    <color name="remaster_bg">#322238</color>
+    <color name="remaster_border">#CE93D8</color>
+    <color name="level_utage">#EC407A</color>
+    <color name="comment_bg">#282A2F</color>
+
+    <color name="great">#FF79B0</color>
+    <color name="good">#66DD7C</color>
+    <color name="miss">#A5A9B4</color>
+
+    <color name="mmd_color_red">#FF6B6B</color>
+    <color name="mmd_color_green">#66DD7C</color>
+</resources>

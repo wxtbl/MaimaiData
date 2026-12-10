@@ -22,6 +22,11 @@
 
     <Preference
         app:iconSpaceReserved="false"
+        app:key="forked_from"
+        app:title="@string/forked_from_title" />
+
+    <Preference
+        app:iconSpaceReserved="false"
         app:key="feedback"
         app:title="@string/feedback" />
 </PreferenceScreen>

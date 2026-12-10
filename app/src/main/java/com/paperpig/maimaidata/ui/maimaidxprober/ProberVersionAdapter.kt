@@ -16,10 +16,14 @@ class ProberVersionAdapter(dataList: List<SongWithChartsEntity>) :
     class ViewHolder(val recyclerView: RecyclerView) : RecyclerView.ViewHolder(recyclerView)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val dp4 = (4 * parent.resources.displayMetrics.density).toInt()
+        val dp16 = (16 * parent.resources.displayMetrics.density).toInt()
         val recyclerView = RecyclerView(parent.context).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
+            clipToPadding = false
+            setPadding(0, dp4, 0, dp16)
         }
         return ViewHolder(recyclerView)
     }

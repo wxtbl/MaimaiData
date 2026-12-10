@@ -7,8 +7,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.FragmentTransaction
 import androidx.lifecycle.lifecycleScope
-import com.afollestad.materialdialogs.DialogAction
-import com.afollestad.materialdialogs.MaterialDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.liulishuo.okdownload.DownloadTask
 import com.liulishuo.okdownload.core.cause.ResumeFailedCause
 import com.liulishuo.okdownload.core.listener.DownloadListener3
@@ -27,6 +26,8 @@ import com.paperpig.maimaidata.ui.rating.RatingFragment
 import com.paperpig.maimaidata.ui.songlist.SongListFragment
 import com.paperpig.maimaidata.utils.JsonConvertToDb
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.setupEdgeToEdge
+import com.paperpig.maimaidata.widgets.Settings
 import io.reactivex.disposables.Disposable
 import kotlinx.coroutines.launch
 
@@ -39,11 +40,18 @@ class MainActivity : AppCompatActivity() {
     private var checkChartStatusDisposable: Disposable? = null
     private var isUpdateChecked = false
     private var downloadTask: DownloadTask? = null
+    private var appliedDynamicColor: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appliedDynamicColor = Settings.getEnableDynamicColor()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        setupEdgeToEdge(
+            topInsetView = binding.appBarLayout,
+            bottomInsetView = binding.mainBottomNaviView
+        )
 
         setSupportActionBar(binding.toolbarLayout.toolbar)
 
@@ -102,6 +110,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (appliedDynamicColor != Settings.getEnableDynamicColor()) {
+            recreate()
+            return
+        }
         if (!isUpdateChecked) {
             updateDisposable?.dispose()
             checkUpdate()
@@ -115,44 +127,44 @@ class MainActivity : AppCompatActivity() {
         updateDisposable = MaimaiDataRequests.fetchUpdateInfo().subscribe({
             isUpdateChecked = true
             if (it.version != null && it.version!! > BuildConfig.VERSION_NAME && !it.url.isNullOrBlank()) {
-                MaterialDialog.Builder(this).title(
-                    this@MainActivity.getString(
-                        R.string.maimai_data_update_title, it.version
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(
+                        this@MainActivity.getString(
+                            R.string.maimai_data_update_title, it.version
+                        )
                     )
-                ).content(
-                    (it.info
-                        ?: this@MainActivity.getString(R.string.maimai_data_update_default_content)).replace(
-                        "\\n", "\n"
+                    .setMessage(
+                        (it.info
+                            ?: this@MainActivity.getString(R.string.maimai_data_update_default_content)).replace(
+                            "\\n", "\n"
+                        )
                     )
-                ).positiveText(R.string.maimai_data_update_download)
-                    .negativeText(R.string.common_cancel).onPositive { _, which ->
-                        if (DialogAction.POSITIVE == which) {
-                            startActivity(Intent().apply {
-                                action = Intent.ACTION_VIEW
-                                data = Uri.parse(it.url)
-                            })
-                        }
-                    }.onNegative { d, _ ->
-                        d.dismiss()
-                    }.autoDismiss(true).cancelable(true).show()
+                    .setPositiveButton(R.string.maimai_data_update_download) { _, _ ->
+                        startActivity(Intent().apply {
+                            action = Intent.ACTION_VIEW
+                            data = Uri.parse(it.url)
+                        })
+                    }
+                    .setNegativeButton(R.string.common_cancel, null)
+                    .setCancelable(true)
+                    .show()
             } else if (SpUtil.getDataVersion() < it.dataVersion4!!
             ) {
-                MaterialDialog.Builder(this)
-                    .title(this@MainActivity.getString(R.string.maimai_data_data_update_title))
-                    .content(
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(this@MainActivity.getString(R.string.maimai_data_data_update_title))
+                    .setMessage(
                         String.format(
                             this@MainActivity.getString(R.string.maimai_data_data_update_info),
                             SpUtil.getDataVersion(),
                             it.dataVersion4
                         )
-                    ).positiveText(R.string.maimai_data_update_download)
-                    .negativeText(R.string.common_cancel).onPositive { _, which ->
-                        if (DialogAction.POSITIVE == which) {
-                            startDataDownload(it)
-                        }
-                    }.onNegative { d, _ ->
-                        d.dismiss()
-                    }.autoDismiss(true).cancelable(true).show()
+                    )
+                    .setPositiveButton(R.string.maimai_data_update_download) { _, _ ->
+                        startDataDownload(it)
+                    }
+                    .setNegativeButton(R.string.common_cancel, null)
+                    .setCancelable(true)
+                    .show()
             }
         }, {
             it.printStackTrace()
@@ -197,9 +209,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startDataDownload(appUpdateModel: AppUpdateModel) {
-        val updateDialog =
-            MaterialDialog.Builder(this).title(getString(R.string.maimai_data_download_title))
-                .content(getString(R.string.maimai_data_start_download)).cancelable(false).show()
+        val updateDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.maimai_data_download_title))
+            .setMessage(getString(R.string.maimai_data_start_download))
+            .setCancelable(false)
+            .show()
         downloadTask =
             DownloadTask.Builder(
                 appUpdateModel.dataUrl4!!,
@@ -219,7 +233,9 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun progress(task: DownloadTask, currentOffset: Long, totalLength: Long) {
-                updateDialog.setContent("$currentOffset/$totalLength")
+                runOnUiThread {
+                    updateDialog.setMessage("$currentOffset/$totalLength")
+                }
             }
 
             override fun started(task: DownloadTask) {

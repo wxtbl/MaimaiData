@@ -3,12 +3,16 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/app_bar_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fitsSystemWindows="true">
+        android:background="?attr/colorSurface"
+        app:elevation="0dp"
+        app:liftOnScroll="true">
 
         <include
             android:id="@+id/toolbar_layout"
@@ -18,13 +22,8 @@
     <FrameLayout
         android:id="@+id/prober_container_layout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <com.paperpig.maimaidata.widgets.MaimaiDxBackgroundView
-            android:id="@+id/maimai_bg_view"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:showCorners="true" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/refresh_layout"
@@ -36,107 +35,54 @@
                 android:layout_height="match_parent"
                 android:orientation="vertical">
 
-                <FrameLayout
+                <!-- MD3 Segmented Button for B35 / B15 -->
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/version_group"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="8dp"
+                    app:checkedButton="@id/old_version_rdo_btn"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
 
-                    <RadioGroup
-                        android:id="@+id/version_group"
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/prober_version_bg"
-                        android:orientation="horizontal">
-
-
-                        <RadioButton
-                            android:id="@+id/old_version_rdo_btn"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@null"
-                            android:button="@null"
-                            android:checked="true"
-                            android:gravity="center"
-                            android:text="@string/old_version_35"
-                            android:textColor="@color/white" />
-
-                        <View
-                            android:layout_width="2dp"
-                            android:layout_height="match_parent"
-                            android:layout_marginTop="6dp"
-                            android:layout_marginBottom="6dp"
-                            android:background="#DBAA38" />
-
-                        <RadioButton
-                            android:id="@+id/new_version_rdo_btn"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@null"
-                            android:button="@null"
-                            android:gravity="center"
-                            android:text="@string/new_version_15"
-                            android:textColor="@color/white" />
-                    </RadioGroup>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/old_version_rdo_btn"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal">
+                        android:layout_weight="1"
+                        android:text="@string/old_version_35" />
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center">
-
-                            <ImageView
-                                android:id="@+id/old_version_indicator"
-                                android:layout_width="28dp"
-                                android:layout_height="28dp"
-                                android:src="@drawable/icon_on" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center">
-
-                            <ImageView
-                                android:id="@+id/new_version_indicator"
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
-                                android:src="@drawable/icon_on"
-                                android:visibility="gone" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                </FrameLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/new_version_rdo_btn"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/new_version_15" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
 
                 <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent">
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
 
                     <androidx.viewpager2.widget.ViewPager2
                         android:id="@+id/prober_vp"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent" />
 
-                    <ProgressBar
+                    <com.google.android.material.progressindicator.CircularProgressIndicator
                         android:id="@+id/loading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
+                        android:indeterminate="true"
                         android:visibility="gone" />
                 </FrameLayout>
-
             </LinearLayout>
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
     </FrameLayout>
-
-
 </LinearLayout>

@@ -3,11 +3,26 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
     android:orientation="vertical">
 
-    <include
-        android:id="@+id/toolbar_layout"
-        layout="@layout/title" />
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/app_bar_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurface"
+        app:elevation="0dp"
+        app:liftOnScroll="true">
+
+        <include
+            android:id="@+id/toolbar_layout"
+            layout="@layout/title" />
+
+        <com.google.android.material.divider.MaterialDivider
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:dividerColor="?attr/colorOutlineVariant" />
+    </com.google.android.material.appbar.AppBarLayout>
 
     <FrameLayout
         android:id="@+id/fragment_content"
@@ -15,17 +30,11 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/main_bottom_navi_view"
+        style="@style/Widget.Material3.BottomNavigationView"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:layout_gravity="start"
-        android:background="@color/white"
-        app:itemIconSize="24dp"
-        app:itemPaddingBottom="8dp"
-        app:itemTextColor="@drawable/nav_bar_text_color_selector"
+        android:layout_height="wrap_content"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/nav_menu" />
 </LinearLayout>
-
-

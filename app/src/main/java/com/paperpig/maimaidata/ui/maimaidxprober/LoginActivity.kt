@@ -2,7 +2,6 @@ package com.paperpig.maimaidata.ui.maimaidxprober
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
 import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
@@ -13,17 +12,24 @@ import com.paperpig.maimaidata.databinding.ActivityLoginBinding
 import com.paperpig.maimaidata.model.ResponseErrorBody
 import com.paperpig.maimaidata.network.MaimaiDataRequests
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.setupEdgeToEdge
 
 class LoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLoginBinding
-    private var isPasswordVisible = false
+    private var selectedAccount: Pair<String, String>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setSupportActionBar(binding.toolbarLayout.toolbar)
 
+        setupEdgeToEdge(
+            topInsetView = binding.appBarLayout,
+            bottomInsetView = binding.scrollContainer,
+            includeImeBottom = true
+        )
+
+        setSupportActionBar(binding.toolbarLayout.toolbar)
         supportActionBar?.apply {
             setDisplayHomeAsUpEnabled(true)
             setDisplayShowHomeEnabled(true)
@@ -60,21 +66,9 @@ class LoginActivity : AppCompatActivity() {
             bottomSheet.show(supportFragmentManager, "AccountList")
         }
 
-        binding.eyeIcon.setOnClickListener {
-            isPasswordVisible = !isPasswordVisible
-            if (isPasswordVisible) {
-                binding.password.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                binding.eyeIcon.setImageResource(R.drawable.eye_closed)
-            } else {
-                binding.password.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-                binding.eyeIcon.setImageResource(R.drawable.eye_open)
-            }
-            binding.password.setSelection(binding.password.text.length)
-        }
-
         binding.loginBtn.setOnClickListener {
-            val username = binding.username.text.toString()
-            val password = binding.password.text.toString()
+            val username = binding.username.text?.toString() ?: ""
+            val password = binding.password.text?.toString() ?: ""
 
             if (username.isEmpty() || password.isEmpty()) {
                 Toast.makeText(this, R.string.type_in_account_pwd_hint, Toast.LENGTH_SHORT).show()
@@ -82,9 +76,11 @@ class LoginActivity : AppCompatActivity() {
             }
 
             binding.loading.visibility = View.VISIBLE
+            binding.loginBtn.isEnabled = false
             MaimaiDataRequests.login(username, password)
                 .subscribe({
                     binding.loading.visibility = View.GONE
+                    binding.loginBtn.isEnabled = true
 
                     if (it.code() == 200) {
                         val cookie = it.headers()["set-cookie"] ?: ""
@@ -100,13 +96,11 @@ class LoginActivity : AppCompatActivity() {
                     }
                 }, {
                     binding.loading.visibility = View.GONE
+                    binding.loginBtn.isEnabled = true
                     it.printStackTrace()
                 })
         }
     }
-
-    private var selectedAccount: Pair<String, String>? = null
-
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) finish()

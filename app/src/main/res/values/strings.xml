@@ -56,7 +56,7 @@
     <string name="add_version">添加版本</string>
 
     <string name="maimai_achievement_format">%.2f%%</string>
-    <string name="maimaidx_scope_achievement_desc">%.4f%%-—%.4f%%</string>
+    <string name="maimaidx_scope_achievement_desc">%1$.4f%% — %2$.4f%%</string>
     <string name="maimaidx_achievement_desc">%.4f%%</string>
     <string name="design">谱面作者</string>
     <string name="status">达成状态</string>
@@ -120,7 +120,7 @@
     <string name="new_version_15">现行版本：%d</string>
     <string name="old_version_divider">best 35 分界线</string>
     <string name="new_version_divider">best 15 分界线</string>
-    <string name="rating_scope">%d/%d</string>
+    <string name="rating_scope">%1$d/%2$d</string>
     <string name="save_best">保存图片</string>
     <string name="image_generation_error">图片生成失败</string>
     <string name="storage_permission_denied">保存失败，没有获取储存权限</string>
@@ -128,7 +128,7 @@
     <string name="version_query">版本进度</string>
     <string name="level_query">等级进度</string>
     <string name="switch_display">切换显示</string>
-    <string name="name_plate_achieved">%d/%d</string>
+    <string name="name_plate_achieved">%1$d/%2$d</string>
     <string name="mismatching_data_title">当前数据库不匹配查分数据</string>
     <string name="mismatching_data_content">当前数据库未包含新曲数据，显示的数据可能不准确，请等待数据库更新后再进行查分</string>
 
@@ -136,7 +136,7 @@
     <string name="maimai_data_update_default_content">BUG修复</string>
     <string name="maimai_data_update_download">下载</string>
     <string name="maimai_data_data_update_title">数据更新</string>
-    <string name="maimai_data_data_update_info">本地数据版本:%s，检测到数据版本:%s，需要现在更新吗？</string>
+    <string name="maimai_data_data_update_info">本地数据版本:%1$s，检测到数据版本:%2$s，需要现在更新吗？</string>
     <string name="maimai_data_download_title">正在下载</string>
     <string name="maimai_data_start_download">开始下载</string>
     <string name="maimai_data_download_error">下载出错，请重新下载</string>
@@ -150,6 +150,7 @@
     <string name="local_data_version">本地数据版本</string>
     <string name="fit_diff_update_date">拟合定数更新日期</string>
     <string name="project_url">项目地址</string>
+    <string name="forked_from_title">Forked from PaperPig/MaimaiData</string>
     <string name="feedback">建议和反馈</string>
 
     <string name="settings">设置</string>
@@ -172,4 +173,31 @@
     <string name="accountManagement">账号管理</string>
     <string name="selectAccount">选择账号</string>
 
+    <!-- MD3 Settings & UI Strings -->
+    <string name="settings_category_appearance">外观与主题</string>
+    <string name="settings_category_search">曲库与搜索</string>
+    <string name="settings_category_prober">查分器与导出</string>
+    <string name="settings_category_other">其他</string>
+    <string name="settings_theme_mode">主题模式</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色模式</string>
+    <string name="settings_theme_dark">深色模式</string>
+    <string name="settings_dynamic_color">动态取色 (Material You)</string>
+    <string name="settings_dynamic_color_summary">Android 12+ 根据系统壁纸自动生成配色</string>
+    <string name="settings_dynamic_color_unavailable">当前系统版本不支持动态取色</string>
+    <string name="search_filter_genre">歌曲分类</string>
+    <string name="search_filter_version">所属版本</string>
+    <string name="search_filter_other">其他筛选</string>
+    <string name="single_rating_calc">单曲 Rating 计算</string>
+    <string name="prober_tools">实用工具</string>
+    <string name="prober_proxy_upload">代理传分</string>
+    <string name="prober_log_title">传分日志</string>
+    <string name="display_mode_rank">达成率</string>
+    <string name="display_mode_fc">FC / AP</string>
+    <string name="display_mode_fs">FS / FSD</string>
+    <string name="note_distribution">物量分布</string>
+    <string name="note_loss_table">失分参考表</string>
+    <string name="chart_overview">谱面概览</string>
+    <string name="delete_account_mode">删除账号</string>
+    <string name="login_subtitle">登录水鱼查分器以同步个人成绩与 B50</string>
 </resources>

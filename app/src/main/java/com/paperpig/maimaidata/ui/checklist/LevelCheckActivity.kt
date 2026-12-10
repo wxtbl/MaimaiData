@@ -16,6 +16,7 @@ import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.setupEdgeToEdge
 
 class LevelCheckActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLevelCheckBinding
@@ -26,6 +27,11 @@ class LevelCheckActivity : AppCompatActivity() {
 
         binding = ActivityLevelCheckBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        setupEdgeToEdge(
+            topInsetView = binding.appBarLayout,
+            bottomInsetView = binding.levelCheckRecycler
+        )
 
         setSupportActionBar(binding.toolbarLayout.toolbar)
         supportActionBar?.apply {
@@ -78,18 +84,12 @@ class LevelCheckActivity : AppCompatActivity() {
                 .apply { removeAt(0) }
         binding.levelText.text = getString(R.string.search_level_string, levelArrays[0])
 
-        fun refreshText(index: Int){
+        fun refreshText(index: Int) {
             searchLevelString = levelArrays.getOrNull(index) ?: "UNKNOWN"
-            if (binding.levelSlider.value.toInt() == levelArrays.size - 1){
-                binding.btnRight.isVisible = false
-                binding.btnLeft.isVisible = true
-            } else if (binding.levelSlider.value.toInt() == 0){
-                binding.btnRight.isVisible = true
-                binding.btnLeft.isVisible = false
-            } else {
-                binding.btnRight.isVisible = true
-                binding.btnLeft.isVisible = true
-            }
+            binding.btnLeft.isEnabled = binding.levelSlider.value.toInt() > 0
+            binding.btnRight.isEnabled = binding.levelSlider.value.toInt() < levelArrays.size - 1
+            binding.btnLeft.alpha = if (binding.btnLeft.isEnabled) 1f else 0.35f
+            binding.btnRight.alpha = if (binding.btnRight.isEnabled) 1f else 0.35f
         }
 
         //设置slide监听器

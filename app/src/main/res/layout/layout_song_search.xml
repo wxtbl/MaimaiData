@@ -1,387 +1,420 @@
+<?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="?attr/colorSurface"
+    android:clickable="true"
+    android:focusable="true">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:id="@+id/search_layout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_margin="12dp"
-        android:clickable="true"
-        android:focusable="true">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp">
 
-        <com.paperpig.maimaidata.widgets.ClearEditText
-            android:id="@+id/search_edit_text"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:background="@drawable/search_bar_right_bg"
+        <!-- MD3 Pill Search Input -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/search_input_layout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:hint="@string/search_hint"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:padding="6dp"
-            android:textSize="16sp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:boxBackgroundColor="?attr/colorSurfaceContainerHigh"
+            app:boxCornerRadiusBottomEnd="28dp"
+            app:boxCornerRadiusBottomStart="28dp"
+            app:boxCornerRadiusTopEnd="28dp"
+            app:boxCornerRadiusTopStart="28dp"
+            app:boxStrokeWidth="0dp"
+            app:boxStrokeWidthFocused="1.5dp"
+            app:endIconMode="clear_text"
+            app:hintEnabled="false"
+            app:startIconDrawable="@drawable/ic_md3_search_24"
+            app:startIconTint="?attr/colorOnSurfaceVariant">
 
-        <androidx.constraintlayout.widget.Group
-            android:id="@+id/search_history_group"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:constraint_referenced_ids="search_history_label,search_history_delete_iv,search_history_recycler_view" />
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/search_edit_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingVertical="12dp"
+                android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-        <TextView
-            android:id="@+id/search_history_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/search_history"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/search_edit_text" />
-
-        <ImageView
-            android:id="@+id/search_history_delete_iv"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:src="@drawable/mmd_delete_search_history"
-            app:layout_constraintBottom_toBottomOf="@id/search_history_label"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/search_history_label" />
-
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/search_history_recycler_view"
+        <!-- Search History Section -->
+        <LinearLayout
+            android:id="@+id/search_history_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/search_history_label" />
+            android:layout_marginTop="12dp"
+            android:orientation="vertical">
 
-        <View
-            android:id="@+id/search_divider_view_5"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/search_history_label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/search_history"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/search_history_delete_iv"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    app:icon="@drawable/ic_md3_delete_24"
+                    app:iconSize="18dp"
+                    app:iconTint="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/search_history_recycler_view"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:nestedScrollingEnabled="false" />
+        </LinearLayout>
+
+        <!-- Level & DS Filter Card -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.MaimaiData.Card.Filled"
             android:layout_width="match_parent"
-            android:layout_height="0.5dp"
-            android:layout_marginTop="8dp"
-            android:background="@color/divider"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/search_history_recycler_view" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/level_text"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                        android:textColor="?attr/colorPrimary"
+                        android:textStyle="bold" />
+
+                    <androidx.appcompat.widget.AppCompatSpinner
+                        android:id="@+id/level_sort_spinner"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:entries="@array/difficulty_rank" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/level_ds_select_text"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/level_ds_select"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/level_ds_switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/level_slider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:stepSize="1"
+                    android:valueFrom="0"
+                    android:valueTo="23" />
+
+                <LinearLayout
+                    android:id="@+id/ds_sliders_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/level_ds_int_slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:valueFrom="1"
+                        android:valueTo="15" />
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/level_ds_decimal_slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:valueFrom="0"
+                        android:valueTo="9" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Genre Filter Section -->
         <TextView
-            android:id="@+id/level_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="18sp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/search_divider_view_5" />
-
-        <TextView
-            android:id="@+id/level_ds_select_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
-            android:text="@string/level_ds_select"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/level_text" />
+            android:text="@string/search_filter_genre"
+            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/level_ds_switch"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/genre_chip_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="8dp"
+            app:chipSpacingVertical="6dp">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/genre_pop_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/pop" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/genre_nico_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/niconico" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/genre_touhou_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/touhou" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/genre_variety_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/game_variety" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/genre_maimai_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sort_maimai" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/genre_chuni_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/ongeki_chuni" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/genre_utage_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/utage" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <!-- Version Filter Section -->
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:layout_constraintBottom_toBottomOf="@+id/level_ds_select_text"
-            app:layout_constraintStart_toEndOf="@+id/level_ds_select_text"
-            app:layout_constraintTop_toTopOf="@+id/level_ds_select_text" />
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/search_filter_version"
+            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <androidx.constraintlayout.widget.Group
-            app:constraint_referenced_ids="level_sort_spinner,level_slider"
-            android:id="@+id/level_group"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/version_chip_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="8dp"
+            app:chipSpacingVertical="6dp">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_maimai_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/maimai" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_green_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/green" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_orange_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/orange" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_pink_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/pink" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_murasaki_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/murasaki" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_milk_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/milk" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_finale_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/finale" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_dx_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dx" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_dx2021_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dx2021" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_dx2022_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dx2022" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_dx2023_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dx2023" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_dx2024_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dx2024" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_dx2025_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dx2025" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_dx2026_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dx2026" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <!-- Other / Favorites Section -->
+        <TextView
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <androidx.constraintlayout.widget.Group
-            android:visibility="gone"
-            app:constraint_referenced_ids="level_ds_decimal_slider,level_ds_int_slider"
-            android:id="@+id/ds_group"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-
-        <androidx.appcompat.widget.AppCompatSpinner
-            android:id="@+id/level_sort_spinner"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:entries="@array/difficulty_rank"
-            app:layout_constraintBottom_toBottomOf="@id/level_text"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/level_text" />
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/search_filter_other"
+            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
-
-        <com.google.android.material.slider.Slider
-            android:id="@+id/level_slider"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:stepSize="1"
-            android:valueFrom="0"
-            android:valueTo="23"
-            app:layout_constraintEnd_toStartOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/level_ds_select_text" />
-
-        <com.google.android.material.slider.Slider
-            android:id="@+id/level_ds_int_slider"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:stepSize="1"
-            android:valueFrom="1"
-            android:valueTo="15"
-            android:visibility="gone"
-            app:layout_constraintEnd_toStartOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/level_ds_select_text" />
-
-        <com.google.android.material.slider.Slider
-            android:id="@+id/level_ds_decimal_slider"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:stepSize="1"
-            android:valueFrom="0"
-            android:valueTo="9"
-            android:visibility="gone"
-            app:layout_constraintEnd_toStartOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/level_ds_int_slider" />
-
-
-        <androidx.constraintlayout.widget.Barrier
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:id="@+id/barrier_level_slider"
-            app:barrierDirection="bottom"
-            app:constraint_referenced_ids="level_slider,level_ds_decimal_slider" />
-
-        <View
-            android:id="@+id/search_divider_view_1"
-            android:layout_width="match_parent"
-            android:layout_height="0.5dp"
-            android:layout_marginTop="8dp"
-            android:background="@color/divider"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/barrier_level_slider" />
-
-        <androidx.constraintlayout.helper.widget.Flow
-            android:id="@+id/genre_checkbox_flow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:constraint_referenced_ids="genre_pop_checkbox,genre_nico_checkbox,genre_touhou_checkbox,genre_variety_checkbox,genre_maimai_checkbox,genre_chuni_checkbox,genre_utage_checkbox"
-            app:flow_horizontalBias="0"
-            app:flow_horizontalGap="8dp"
-            app:flow_horizontalStyle="packed"
-            app:flow_verticalGap="8dp"
-            app:flow_wrapMode="chain"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/search_divider_view_1" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/genre_pop_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:background="@drawable/mmd_checkbox_genre_pop_selector"
-            android:text="@string/pop" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/genre_nico_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:background="@drawable/mmd_checkbox_genre_nico_selector"
-            android:text="@string/niconico" />
-
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/genre_touhou_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:background="@drawable/mmd_checkbox_genre_touhou_selector"
-            android:text="@string/touhou" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/genre_variety_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:background="@drawable/mmd_checkbox_genre_variety_selector"
-            android:text="@string/game_variety" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/genre_maimai_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:background="@drawable/mmd_checkbox_genre_maimai_selector"
-            android:text="@string/sort_maimai" />
-
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/genre_chuni_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:background="@drawable/mmd_checkbox_genre_chuni_selector"
-            android:text="@string/ongeki_chuni" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/genre_utage_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:background="@drawable/mmd_checkbox_genre_utage_selector"
-            android:text="@string/utage" />
-
-        <View
-            android:id="@+id/search_divider_view_2"
-            android:layout_width="match_parent"
-            android:layout_height="0.5dp"
-            android:layout_marginTop="8dp"
-            android:background="@color/divider"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/genre_checkbox_flow" />
-
-        <androidx.constraintlayout.helper.widget.Flow
-            android:id="@+id/version_checkbox_flow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:constraint_referenced_ids="version_maimai_checkbox,version_green_checkbox,version_orange_checkbox,version_pink_checkbox,version_murasaki_checkbox,version_milk_checkbox,version_finale_checkbox,version_dx_checkbox,version_dx2021_checkbox,version_dx2022_checkbox,version_dx2023_checkbox,version_dx2024_checkbox,version_dx2025_checkbox,version_dx2026_checkbox"
-            app:flow_horizontalBias="0"
-            app:flow_horizontalGap="10dp"
-            app:flow_horizontalStyle="packed"
-            app:flow_verticalGap="8dp"
-            app:flow_wrapMode="chain"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/search_divider_view_2" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_maimai_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/maimai" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_green_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/green" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_orange_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/orange" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_pink_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/pink" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_murasaki_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/murasaki" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_milk_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/milk" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_finale_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/finale" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_dx_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/dx" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_dx2021_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/dx2021" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_dx2022_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/dx2022" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_dx2023_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/dx2023" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_dx2024_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/dx2024" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_dx2025_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/dx2025" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/version_dx2026_checkbox"
-            style="@style/SearchCheckBoxStyle"
-            android:text="@string/dx2026" />
-
-        <View
-            android:id="@+id/search_divider_view_3"
-            android:layout_width="match_parent"
-            android:layout_height="0.5dp"
-            android:layout_marginTop="8dp"
-            android:background="@color/divider"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/version_checkbox_flow" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
+        <com.google.android.material.chip.Chip
             android:id="@+id/favor_checkbox"
+            style="@style/Widget.MaimaiData.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/mmd_checkbox_version_selector"
-            android:button="@null"
-            android:minHeight="0dp"
-            android:padding="6dp"
             android:text="@string/favor"
-            android:textColor="@color/white"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/search_divider_view_3" />
+            app:chipIcon="@drawable/ic_md3_favorite_border_24"
+            app:chipIconSize="16dp"
+            app:chipIconVisible="true" />
 
-
-        <View
-            android:id="@+id/search_divider_view_4"
+        <com.google.android.material.divider.MaterialDivider
             android:layout_width="match_parent"
-            android:layout_height="0.5dp"
-            android:layout_marginTop="8dp"
-            android:background="@color/divider"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/favor_checkbox" />
-
-        <Button
-            android:id="@+id/search_reset_btn"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="6dp"
-            android:text="@string/search_reset"
-            app:layout_constraintEnd_toStartOf="@id/search_button"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/search_divider_view_4" />
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp" />
 
-        <Button
-            android:id="@+id/search_button"
-            android:layout_width="0dp"
+        <!-- Bottom Action Buttons -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:text="@string/search"
-            app:layout_constraintBottom_toBottomOf="@id/search_reset_btn"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/search_reset_btn"
-            app:layout_constraintTop_toTopOf="@+id/search_reset_btn" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/search_reset_btn"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/search_reset" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/search_button"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/search"
+                app:icon="@drawable/ic_md3_search_24"
+                app:iconGravity="textStart" />
+        </LinearLayout>
+    </LinearLayout>
 </androidx.core.widget.NestedScrollView>

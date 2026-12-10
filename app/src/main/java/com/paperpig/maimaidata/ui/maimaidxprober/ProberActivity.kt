@@ -11,7 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.widget.ViewPager2
-import com.afollestad.materialdialogs.MaterialDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityProberBinding
 import com.paperpig.maimaidata.db.AppDataBase
@@ -25,9 +25,10 @@ import com.paperpig.maimaidata.utils.CreateBest50
 import com.paperpig.maimaidata.utils.JsonConvertToDb
 import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.getThemeColor
+import com.paperpig.maimaidata.utils.setupEdgeToEdge
 import com.paperpig.maimaidata.widgets.Settings
 import kotlinx.coroutines.launch
-
 
 class ProberActivity : AppCompatActivity() {
     private lateinit var binding: ActivityProberBinding
@@ -50,6 +51,11 @@ class ProberActivity : AppCompatActivity() {
         binding = ActivityProberBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupEdgeToEdge(
+            topInsetView = binding.appBarLayout,
+            bottomInsetView = binding.proberContainerLayout
+        )
+
         setSupportActionBar(binding.toolbarLayout.toolbar)
         supportActionBar?.apply {
             setDisplayHomeAsUpEnabled(true)
@@ -61,13 +67,11 @@ class ProberActivity : AppCompatActivity() {
 
         permissionHelper = PermissionHelper.with(this)
 
-
         SongWithChartRepository.getInstance(AppDataBase.getInstance().songWithChartDao())
             .getAllSongWithCharts().observe(this) {
                 dataList = it
                 setData(dataList)
             }
-
     }
 
     private fun setData(list: List<SongWithChartsEntity>) {
@@ -76,43 +80,36 @@ class ProberActivity : AppCompatActivity() {
             adapter = proberVersionAdapter
             registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
-                    if (position == 0) {
-                        binding.oldVersionRdoBtn.isChecked = true
-                        binding.oldVersionIndicator.visibility = View.VISIBLE
-                        binding.newVersionIndicator.visibility = View.GONE
+                    val targetId = if (position == 0) {
+                        R.id.old_version_rdo_btn
                     } else {
-                        binding.newVersionRdoBtn.isChecked = true
-                        binding.oldVersionIndicator.visibility = View.GONE
-                        binding.newVersionIndicator.visibility = View.VISIBLE
+                        R.id.new_version_rdo_btn
+                    }
+                    if (binding.versionGroup.checkedButtonId != targetId) {
+                        binding.versionGroup.check(targetId)
                     }
                 }
             })
         }
 
-        binding.versionGroup.setOnCheckedChangeListener { _, i ->
-            when (i) {
-                R.id.old_version_rdo_btn -> {
-                    binding.proberVp.currentItem = 0
-                    binding.oldVersionIndicator.visibility = View.VISIBLE
-                    binding.newVersionIndicator.visibility = View.GONE
-                }
-
-                R.id.new_version_rdo_btn -> {
-                    binding.proberVp.currentItem = 1
-                    binding.oldVersionIndicator.visibility = View.GONE
-                    binding.newVersionIndicator.visibility = View.VISIBLE
-                }
+        binding.versionGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            when (checkedId) {
+                R.id.old_version_rdo_btn -> binding.proberVp.currentItem = 0
+                R.id.new_version_rdo_btn -> binding.proberVp.currentItem = 1
             }
         }
 
         binding.refreshLayout.apply {
             isEnabled = false
             isRefreshing = true
-            setColorSchemeResources(R.color.colorPrimary)
+            setColorSchemeColors(getThemeColor(androidx.appcompat.R.attr.colorPrimary))
+            setProgressBackgroundColorSchemeColor(
+                getThemeColor(com.google.android.material.R.attr.colorSurfaceContainerHigh)
+            )
         }
 
         getRecord(list)
-
     }
 
     @SuppressLint("CheckResult")
@@ -148,15 +145,15 @@ class ProberActivity : AppCompatActivity() {
                         .replaceAllRecord(convertRecord)
                 }
 
-
                 recordList = convertRecord
                 proberVersionAdapter.setData(recordList)
 
                 if (!proberVersionAdapter.isDataMatching()) {
-                    MaterialDialog.Builder(this@ProberActivity)
-                        .title(getString(R.string.mismatching_data_title))
-                        .content(getString(R.string.mismatching_data_content))
-                        .positiveText(R.string.common_confirm).show()
+                    MaterialAlertDialogBuilder(this@ProberActivity)
+                        .setTitle(getString(R.string.mismatching_data_title))
+                        .setMessage(getString(R.string.mismatching_data_content))
+                        .setPositiveButton(R.string.common_confirm, null)
+                        .show()
                 }
 
                 oldRating = recordList.sortedByDescending {
@@ -188,7 +185,6 @@ class ProberActivity : AppCompatActivity() {
                             (it.ds * 10).toInt(), (it.achievements * 10000).toInt()
                         )
                     })
-
             }
         }, { error ->
             binding.refreshLayout.isRefreshing = false
@@ -198,7 +194,6 @@ class ProberActivity : AppCompatActivity() {
             finish()
         })
     }
-
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.share_menu, menu)
@@ -228,29 +223,13 @@ class ProberActivity : AppCompatActivity() {
         return true
     }
 
-
     private fun createImage() {
         lifecycleScope.launch {
             binding.loading.visibility = View.VISIBLE
             CreateBest50.createSongInfo(
                 this@ProberActivity, dataList, oldRating, newRating
             )
-
             binding.loading.visibility = View.GONE
         }
-
     }
-
-
-    override fun onResume() {
-        super.onResume()
-        binding.maimaiBgView.resumeAnimation()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        binding.maimaiBgView.pauseAnimation()
-    }
-
-
 }
