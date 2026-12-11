@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.widget.TextView
@@ -12,21 +13,42 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
-import com.liulishuo.okdownload.DownloadTask
-import com.liulishuo.okdownload.core.cause.ResumeFailedCause
-import com.liulishuo.okdownload.core.listener.DownloadListener3
 import com.paperpig.maimaidata.BuildConfig
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.model.GitHubRelease
 import com.paperpig.maimaidata.model.GitHubReleaseAsset
 import com.paperpig.maimaidata.network.MaimaiDataRequests
 import io.reactivex.disposables.Disposable
+import okhttp3.Call
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 object GitHubUpdateManager {
 
-    private var activeDownloadTask: DownloadTask? = null
+    private val downloadExecutor = Executors.newSingleThreadExecutor()
+
+    private val downloadClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
+    @Volatile
+    private var activeCall: Call? = null
+
+    private var activeCancelFlag: AtomicBoolean? = null
 
     fun checkUpdate(
         activity: Activity,
@@ -161,6 +183,13 @@ object GitHubUpdateManager {
         builder.show()
     }
 
+    private fun cancelActiveDownload() {
+        activeCancelFlag?.set(true)
+        activeCall?.cancel()
+        activeCall = null
+        activeCancelFlag = null
+    }
+
     private fun downloadAndInstallApk(
         activity: Activity,
         asset: GitHubReleaseAsset,
@@ -168,98 +197,165 @@ object GitHubUpdateManager {
     ) {
         val baseDir = activity.externalCacheDir ?: activity.cacheDir
         val updateDir = File(baseDir, "updates").apply { if (!exists()) mkdirs() }
-        val fileName = asset.name.ifBlank { "MaimaiData-update.apk" }
-        val targetFile = File(updateDir, fileName)
-        if (targetFile.exists()) {
-            targetFile.delete()
+        // 清理旧安装包与临时文件
+        updateDir.listFiles()?.forEach { oldFile ->
+            if (oldFile.isFile && (oldFile.name.endsWith(".apk") || oldFile.name.endsWith(".part"))) {
+                oldFile.delete()
+            }
         }
+
+        val safeName = asset.name
+            .ifBlank { "MaimaiData-update.apk" }
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val targetFile = File(updateDir, safeName)
+        val tempFile = File(updateDir, "$safeName.part")
 
         val dialogView = LayoutInflater.from(activity)
             .inflate(R.layout.dialog_update_download_md3, null)
         val progressBar = dialogView.findViewById<LinearProgressIndicator>(R.id.update_progress_bar)
         val progressText = dialogView.findViewById<TextView>(R.id.update_progress_text)
 
+        cancelActiveDownload()
+        val cancelFlag = AtomicBoolean(false)
+        activeCancelFlag = cancelFlag
+
         val progressDialog = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.maimai_data_download_title)
             .setView(dialogView)
             .setCancelable(false)
             .setNegativeButton(R.string.common_cancel) { _, _ ->
-                activeDownloadTask?.cancel()
+                cancelActiveDownload()
             }
             .show()
 
-        activeDownloadTask?.cancel()
-        val task = DownloadTask.Builder(asset.browserDownloadUrl, updateDir.path, fileName)
-            .setMinIntervalMillisCallbackProcess(80)
-            .setPassIfAlreadyCompleted(false)
+        val request = Request.Builder()
+            .url(asset.browserDownloadUrl)
+            .header("User-Agent", "MaimaiData/${BuildConfig.VERSION_NAME}")
+            .header("Accept", "application/octet-stream")
+            .get()
             .build()
-        activeDownloadTask = task
 
-        task.enqueue(object : DownloadListener3() {
-            override fun started(task: DownloadTask) {}
+        val call = downloadClient.newCall(request)
+        activeCall = call
 
-            override fun connected(
-                task: DownloadTask,
-                blockCount: Int,
-                currentOffset: Long,
-                totalLength: Long
-            ) {
-                activity.runOnUiThread {
-                    if (totalLength > 0) {
-                        progressBar.isIndeterminate = false
+        downloadExecutor.execute {
+            try {
+                call.execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IOException("HTTP ${response.code}")
+                    }
+                    val body = response.body ?: throw IOException("响应内容为空")
+                    val contentLength = body.contentLength()
+                    val total = if (contentLength > 0) contentLength else asset.size
+
+                    var downloaded = 0L
+                    var lastUiUpdate = 0L
+                    val buffer = ByteArray(32 * 1024)
+
+                    body.byteStream().use { input ->
+                        FileOutputStream(tempFile).use { output ->
+                            while (true) {
+                                if (cancelFlag.get()) {
+                                    break
+                                }
+                                val read = input.read(buffer)
+                                if (read == -1) break
+                                output.write(buffer, 0, read)
+                                downloaded += read
+
+                                val now = SystemClock.elapsedRealtime()
+                                if (now - lastUiUpdate >= 80L || (total > 0 && downloaded >= total)) {
+                                    lastUiUpdate = now
+                                    val currentDownloaded = downloaded
+                                    activity.runOnUiThread {
+                                        if (!progressDialog.isShowing) return@runOnUiThread
+                                        if (total > 0) {
+                                            val percent = ((currentDownloaded * 100) / total)
+                                                .toInt()
+                                                .coerceIn(0, 100)
+                                            progressBar.isIndeterminate = false
+                                            progressBar.setProgressCompat(percent, true)
+                                            progressText.text =
+                                                "${formatBytes(currentDownloaded)} / ${formatBytes(total)} ($percent%)"
+                                        } else {
+                                            progressText.text = formatBytes(currentDownloaded)
+                                        }
+                                    }
+                                }
+                            }
+                            output.flush()
+                        }
+                    }
+
+                    if (cancelFlag.get()) {
+                        tempFile.delete()
+                        return@execute
+                    }
+
+                    if (contentLength > 0 && downloaded != contentLength) {
+                        throw IOException("文件不完整 (${formatBytes(downloaded)} / ${formatBytes(contentLength)})")
+                    }
+                    if (!isValidApkFile(tempFile)) {
+                        throw IOException("下载的文件不是有效的 APK 安装包")
+                    }
+
+                    if (targetFile.exists()) {
+                        targetFile.delete()
+                    }
+                    if (!tempFile.renameTo(targetFile)) {
+                        tempFile.copyTo(targetFile, overwrite = true)
+                        tempFile.delete()
                     }
                 }
-            }
 
-            override fun progress(task: DownloadTask, currentOffset: Long, totalLength: Long) {
-                val total = if (totalLength > 0) totalLength else asset.size
+                activeCall = null
+                activeCancelFlag = null
                 activity.runOnUiThread {
-                    if (total > 0) {
-                        val percent = ((currentOffset * 100) / total).toInt().coerceIn(0, 100)
-                        progressBar.isIndeterminate = false
-                        progressBar.setProgressCompat(percent, true)
-                        progressText.text =
-                            "${formatBytes(currentOffset)} / ${formatBytes(total)} ($percent%)"
-                    } else {
-                        progressText.text = formatBytes(currentOffset)
+                    if (progressDialog.isShowing) progressDialog.dismiss()
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        installApk(activity, targetFile)
                     }
                 }
-            }
-
-            override fun completed(task: DownloadTask) {
-                activeDownloadTask = null
-                activity.runOnUiThread {
-                    if (progressDialog.isShowing) progressDialog.dismiss()
-                    installApk(activity, targetFile)
+            } catch (e: Exception) {
+                tempFile.delete()
+                if (cancelFlag.get()) {
+                    return@execute
                 }
-            }
-
-            override fun canceled(task: DownloadTask) {
-                activeDownloadTask = null
-                activity.runOnUiThread {
-                    if (progressDialog.isShowing) progressDialog.dismiss()
-                }
-            }
-
-            override fun error(task: DownloadTask, e: Exception) {
-                activeDownloadTask = null
+                activeCall = null
+                activeCancelFlag = null
                 e.printStackTrace()
+                val reason = e.localizedMessage?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
                 activity.runOnUiThread {
                     if (progressDialog.isShowing) progressDialog.dismiss()
-                    Toast.makeText(
-                        activity,
-                        R.string.maimai_data_download_error,
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                    val errorDialog = MaterialAlertDialogBuilder(activity)
+                        .setTitle(R.string.update_download_failed_title)
+                        .setMessage(activity.getString(R.string.update_download_failed_message, reason))
+                        .setPositiveButton(R.string.update_retry) { _, _ ->
+                            downloadAndInstallApk(activity, asset, fallbackUrl)
+                        }
+                        .setNegativeButton(R.string.common_cancel, null)
                     if (fallbackUrl.isNotBlank()) {
-                        openInBrowser(activity, fallbackUrl)
+                        errorDialog.setNeutralButton(R.string.update_open_in_browser) { _, _ ->
+                            openInBrowser(activity, fallbackUrl)
+                        }
                     }
+                    errorDialog.show()
                 }
             }
+        }
+    }
 
-            override fun retry(task: DownloadTask, cause: ResumeFailedCause) {}
-            override fun warn(task: DownloadTask) {}
-        })
+    private fun isValidApkFile(file: File): Boolean {
+        if (!file.exists() || file.length() < 4) return false
+        return try {
+            file.inputStream().use { input ->
+                val header = ByteArray(2)
+                input.read(header) == 2 && header[0] == 0x50.toByte() && header[1] == 0x4B.toByte()
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun installApk(activity: Activity, apkFile: File) {
@@ -272,28 +368,58 @@ object GitHubUpdateManager {
                 .setTitle(R.string.update_permission_title)
                 .setMessage(R.string.update_permission_message)
                 .setPositiveButton(R.string.update_go_settings) { _, _ ->
-                    val settingsIntent = Intent(
-                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:${activity.packageName}")
-                    )
-                    activity.startActivity(settingsIntent)
+                    try {
+                        val settingsIntent = Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:${activity.packageName}")
+                        )
+                        activity.startActivity(settingsIntent)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                    // 引导返回后可直接继续安装，无需重新下载
+                    showContinueInstallDialog(activity, apkFile)
+                }
+                .setNeutralButton(R.string.update_continue_install) { _, _ ->
+                    installApk(activity, apkFile)
                 }
                 .setNegativeButton(R.string.common_cancel, null)
                 .show()
             return
         }
 
-        val apkUri = FileProvider.getUriForFile(
-            activity,
-            "${activity.packageName}.fileprovider",
-            apkFile
-        )
-        val installIntent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(apkUri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            val apkUri = FileProvider.getUriForFile(
+                activity,
+                "${activity.packageName}.fileprovider",
+                apkFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(installIntent)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(
+                activity,
+                activity.getString(R.string.update_install_failed, e.localizedMessage ?: e.javaClass.simpleName),
+                Toast.LENGTH_LONG
+            ).show()
         }
-        activity.startActivity(installIntent)
+    }
+
+    private fun showContinueInstallDialog(activity: Activity, apkFile: File) {
+        if (activity.isFinishing || activity.isDestroyed || !apkFile.exists()) return
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.update_permission_title)
+            .setMessage(R.string.update_permission_message)
+            .setPositiveButton(R.string.update_continue_install) { _, _ ->
+                installApk(activity, apkFile)
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
     }
 
     private fun openInBrowser(context: Context, url: String) {

@@ -214,6 +214,11 @@
     <string name="update_later">稍后再说</string>
     <string name="update_apk_size">安装包大小：%1$s</string>
     <string name="update_permission_title">需要安装权限</string>
-    <string name="update_permission_message">安装包已下载完成，请允许本应用安装未知来源应用后继续安装。</string>
+    <string name="update_permission_message">安装包已下载完成，请允许本应用安装未知来源应用后，返回并点击“继续安装”。</string>
     <string name="update_go_settings">去设置</string>
+    <string name="update_continue_install">继续安装</string>
+    <string name="update_download_failed_title">下载失败</string>
+    <string name="update_download_failed_message">安装包下载失败：%1$s\n\n你可以尝试重新下载，或在浏览器中打开下载页面。</string>
+    <string name="update_retry">重试</string>
+    <string name="update_install_failed">无法启动安装程序：%1$s</string>
 </resources>
