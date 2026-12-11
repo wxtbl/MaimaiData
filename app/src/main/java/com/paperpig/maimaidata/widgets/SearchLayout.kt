@@ -5,6 +5,7 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
@@ -30,6 +31,8 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         LayoutSongSearchBinding.inflate(LayoutInflater.from(context), this, true)
 
     private val levels = resources.getStringArray(R.array.dxp_song_level)
+    private val sortOptions = resources.getStringArray(R.array.difficulty_rank)
+    private var selectedSortOption: String = sortOptions[0]
     private var dataList: List<SongWithChartsEntity> = listOf()
 
     private var searchLevelDs = 1.0f
@@ -70,6 +73,15 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
     init {
         searchLevelString = levels[0]
         binding.levelText.text = context.getString(R.string.search_level_string, searchLevelString)
+
+        val sortAdapter = ArrayAdapter(context, R.layout.item_md3_dropdown, sortOptions)
+        binding.levelSortSpinner.apply {
+            setAdapter(sortAdapter)
+            setText(selectedSortOption, false)
+            setOnItemClickListener { _, _, position, _ ->
+                selectedSortOption = sortOptions.getOrElse(position) { sortOptions[0] }
+            }
+        }
 
         binding.levelSlider.apply {
             setLabelFormatter { value ->
@@ -114,13 +126,13 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
                     context.getString(R.string.search_level_ds, searchLevelDs)
                 binding.dsSlidersContainer.visibility = VISIBLE
                 binding.levelSlider.visibility = GONE
-                binding.levelSortSpinner.visibility = GONE
+                binding.levelSortLayout.visibility = GONE
             } else {
                 binding.levelText.text =
                     context.getString(R.string.search_level_string, searchLevelString)
                 binding.dsSlidersContainer.visibility = GONE
                 binding.levelSlider.visibility = VISIBLE
-                binding.levelSortSpinner.visibility = VISIBLE
+                binding.levelSortLayout.visibility = VISIBLE
             }
         }
 
@@ -131,7 +143,8 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         binding.searchResetBtn.setOnClickListener {
             binding.searchEditText.setText("")
             binding.levelDsSwitch.isChecked = false
-            binding.levelSortSpinner.setSelection(0)
+            selectedSortOption = sortOptions[0]
+            binding.levelSortSpinner.setText(selectedSortOption, false)
             binding.levelDsDecimalSlider.value = 0f
             binding.levelDsIntSlider.value = 1f
             binding.levelSlider.value = 0f
@@ -195,7 +208,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
             getSortCheck(),
             getVersionCheck(),
             if (binding.levelDsSwitch.isChecked) null else searchLevelString,
-            if (binding.levelDsSwitch.isChecked) null else binding.levelSortSpinner.selectedItem.toString(),
+            if (binding.levelDsSwitch.isChecked) null else selectedSortOption,
             if (binding.levelDsSwitch.isChecked) BigDecimal(searchLevelDs.toDouble())
                 .setScale(1, RoundingMode.HALF_UP).toDouble() else null,
             binding.favorCheckbox.isChecked

@@ -148,7 +148,7 @@ class ProberActivity : AppCompatActivity() {
                 recordList = convertRecord
                 proberVersionAdapter.setData(recordList)
 
-                if (!proberVersionAdapter.isDataMatching()) {
+                if (!proberVersionAdapter.isDataMatching() && !Settings.getIgnoreMismatchData()) {
                     MaterialAlertDialogBuilder(this@ProberActivity)
                         .setTitle(getString(R.string.mismatching_data_title))
                         .setMessage(getString(R.string.mismatching_data_content))

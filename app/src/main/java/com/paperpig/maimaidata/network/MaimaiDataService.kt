@@ -43,6 +43,17 @@ interface MaimaiDataService {
     fun getUpdateInfo(): Observable<JsonElement>
 
     /**
+     * fetch latest app release from GitHub
+     */
+    @Headers(
+        "urlName:https://api.github.com",
+        "Accept:application/vnd.github+json",
+        "User-Agent:MaimaiData-Android"
+    )
+    @GET("/repos/wxtbl/MaimaiData/releases/latest")
+    fun getLatestGitHubRelease(): Observable<JsonElement>
+
+    /**
      * get chart_status from diving-fish.com
      */
     @GET("/api/maimaidxprober/chart_stats")

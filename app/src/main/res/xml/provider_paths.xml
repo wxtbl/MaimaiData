@@ -3,5 +3,10 @@
     <external-files-path
         name="share_pic"
         path="/" />
-    <external-cache-path name="external_cache" path="." />
+    <external-cache-path
+        name="external_cache"
+        path="." />
+    <cache-path
+        name="internal_cache"
+        path="." />
 </paths>

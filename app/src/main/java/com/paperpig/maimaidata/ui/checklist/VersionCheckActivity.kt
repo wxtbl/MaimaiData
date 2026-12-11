@@ -1,17 +1,23 @@
 package com.paperpig.maimaidata.ui.checklist
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
-import android.widget.AdapterView
-import android.widget.AdapterView.OnItemSelectedListener
+import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.MediatorLiveData
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.google.android.flexbox.FlexDirection
 import com.google.android.flexbox.FlexboxLayoutManager
 import com.google.android.flexbox.JustifyContent
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityVersionCheckBinding
+import com.paperpig.maimaidata.databinding.DialogVersionPickerMd3Binding
+import com.paperpig.maimaidata.databinding.ItemVersionPickerMd3Binding
 import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
@@ -19,12 +25,14 @@ import com.paperpig.maimaidata.model.Version
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.getThemeColor
 import com.paperpig.maimaidata.utils.setupEdgeToEdge
 
 class VersionCheckActivity : AppCompatActivity() {
     private lateinit var binding: ActivityVersionCheckBinding
+    private lateinit var versionList: List<Version>
+    private var selectedPosition = 0
     private var searchVersionString = ""
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,15 +59,12 @@ class VersionCheckActivity : AppCompatActivity() {
     private fun getData() {
         var songs: List<SongWithChartsEntity>? = null
         var records: List<RecordEntity>? = null
-        //获取所有的歌曲
         val allSongs = SongWithChartRepository.getInstance(
             AppDataBase.getInstance().songWithChartDao(),
         ).getAllSongWithCharts()
-        //获取MASTER难度记录
         val allRecords =
             RecordRepository.getInstance(AppDataBase.getInstance().recordDao())
                 .getRecordsByDifficultyIndex(3)
-        //使用MediatorLiveData来监听两个LiveData的变化
         MediatorLiveData<Pair<List<SongWithChartsEntity>, List<RecordEntity>>>().apply {
             addSource(allSongs) { newSongs ->
                 songs = newSongs
@@ -82,51 +87,21 @@ class VersionCheckActivity : AppCompatActivity() {
         }
     }
 
-
     private fun initView() {
-        val lastSelectedPosition = SpUtil.getLastQueryVersion()
-        val versionList = getVersionList()
-        searchVersionString = versionList[lastSelectedPosition].versionName
+        // Reversed order: newest version first
+        versionList = getVersionList().reversed()
+        selectedPosition = SpUtil.getLastQueryVersion().coerceIn(0, versionList.lastIndex)
+        updateSelectedVersionUi(selectedPosition, notifyAdapter = false)
 
-
-        //设置spinner适配器
-        binding.versionSpn.apply {
-            adapter = VersionArrayAdapter(
-                this@VersionCheckActivity,
-                R.layout.item_spinner_version,
-                versionList
-            ).apply {
-                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            }
-            setSelection(lastSelectedPosition, true)
-            onItemSelectedListener =
-                object : OnItemSelectedListener {
-                    override fun onItemSelected(
-                        parent: AdapterView<*>?,
-                        view: View?,
-                        position: Int,
-                        id: Long
-                    ) {
-                        SpUtil.saveLastQueryVersion(position)
-                        searchVersionString =
-                            (parent?.getItemAtPosition(position) as Version).versionName
-                        (binding.versionCheckRecycler.adapter as VersionCheckAdapter).updateData(
-                            searchVersionString
-                        )
-                    }
-
-                    override fun onNothingSelected(parent: AdapterView<*>?) {
-                    }
-                }
+        binding.versionPickerCard.setOnClickListener {
+            showVersionPickerBottomSheet()
         }
 
-        //设置recyclerView适配器
         binding.versionCheckRecycler.apply {
             adapter = VersionCheckAdapter(context)
-
             layoutManager = FlexboxLayoutManager(context).apply {
                 flexDirection = FlexDirection.ROW
-                justifyContent = JustifyContent.FLEX_START // 设置主轴上的对齐方式为起始位置
+                justifyContent = JustifyContent.FLEX_START
             }
         }
 
@@ -135,6 +110,77 @@ class VersionCheckActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateSelectedVersionUi(position: Int, notifyAdapter: Boolean) {
+        selectedPosition = position
+        val version = versionList[position]
+        searchVersionString = version.versionName
+        SpUtil.saveLastQueryVersion(position)
+
+        Glide.with(this).load(version.res).into(binding.selectedVersionImage)
+        binding.selectedVersionName.text = version.versionName
+
+        if (notifyAdapter) {
+            (binding.versionCheckRecycler.adapter as? VersionCheckAdapter)?.updateData(
+                searchVersionString
+            )
+        }
+    }
+
+    private fun showVersionPickerBottomSheet() {
+        val dialog = BottomSheetDialog(this)
+        val sheetBinding = DialogVersionPickerMd3Binding.inflate(layoutInflater)
+        dialog.setContentView(sheetBinding.root)
+
+        val selectedBg = getThemeColor(com.google.android.material.R.attr.colorSecondaryContainer)
+        val normalBg = getThemeColor(com.google.android.material.R.attr.colorSurfaceContainerLow)
+        val selectedText = getThemeColor(com.google.android.material.R.attr.colorOnSecondaryContainer)
+        val normalText = getThemeColor(com.google.android.material.R.attr.colorOnSurface)
+
+        sheetBinding.versionPickerRecycler.apply {
+            layoutManager = LinearLayoutManager(this@VersionCheckActivity)
+            adapter = object : RecyclerView.Adapter<VersionPickerViewHolder>() {
+                override fun onCreateViewHolder(
+                    parent: ViewGroup,
+                    viewType: Int
+                ): VersionPickerViewHolder {
+                    return VersionPickerViewHolder(
+                        ItemVersionPickerMd3Binding.inflate(
+                            LayoutInflater.from(parent.context), parent, false
+                        )
+                    )
+                }
+
+                override fun getItemCount(): Int = versionList.size
+
+                override fun onBindViewHolder(holder: VersionPickerViewHolder, position: Int) {
+                    val item = versionList[position]
+                    val isSelected = position == selectedPosition
+                    Glide.with(holder.itemView.context)
+                        .load(item.res)
+                        .into(holder.binding.versionImage)
+                    holder.binding.versionName.text = item.versionName
+                    holder.binding.versionName.setTextColor(if (isSelected) selectedText else normalText)
+                    holder.binding.versionItemCard.setCardBackgroundColor(
+                        if (isSelected) selectedBg else normalBg
+                    )
+                    holder.binding.selectedCheck.visibility =
+                        if (isSelected) View.VISIBLE else View.GONE
+
+                    holder.binding.versionItemCard.setOnClickListener {
+                        updateSelectedVersionUi(position, notifyAdapter = true)
+                        dialog.dismiss()
+                    }
+                }
+            }
+            scrollToPosition(selectedPosition)
+        }
+
+        dialog.show()
+    }
+
+    private class VersionPickerViewHolder(val binding: ItemVersionPickerMd3Binding) :
+        RecyclerView.ViewHolder(binding.root)
+
     private fun getVersionList(): MutableList<Version> {
         return mutableListOf(
             Version("maimai", R.drawable.maimai),
@@ -142,7 +188,7 @@ class VersionCheckActivity : AppCompatActivity() {
             Version("maimai GreeN", R.drawable.maimai_green),
             Version("maimai GreeN PLUS", R.drawable.maimai_green_plus),
             Version("maimai ORANGE", R.drawable.maimai_orange),
-            Version("maimai ORANGE PLUS", R.drawable.maimai_orange),
+            Version("maimai ORANGE PLUS", R.drawable.maimai_orange_plus),
             Version("maimai PiNK", R.drawable.maimai_pink),
             Version("maimai PiNK PLUS", R.drawable.maimai_pink_plus),
             Version("maimai MURASAKi", R.drawable.maimai_murasaki),
@@ -162,10 +208,8 @@ class VersionCheckActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            android.R.id.home ->
-                finish()
+            android.R.id.home -> finish()
         }
         return true
     }
-
 }

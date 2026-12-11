@@ -39,6 +39,12 @@ object Settings {
     const val KEY_DYNAMIC_COLOR = "enable_dynamic_color"
     private const val DEFAULT_DYNAMIC_COLOR = true
 
+    private const val KEY_IGNORE_MISMATCH_DATA = "ignore_mismatch_data"
+    private const val DEFAULT_IGNORE_MISMATCH_DATA = false
+
+    private const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
+    private const val DEFAULT_AUTO_CHECK_UPDATE = true
+
 
     fun getEnableAliasSearch() =
         settingsPre.getBoolean(KEY_ALIAS_SEARCH, DEFAULT_ALIAS_SEARCH)
@@ -60,6 +66,12 @@ object Settings {
 
     fun getEnableDynamicColor(): Boolean =
         settingsPre.getBoolean(KEY_DYNAMIC_COLOR, DEFAULT_DYNAMIC_COLOR)
+
+    fun getIgnoreMismatchData(): Boolean =
+        settingsPre.getBoolean(KEY_IGNORE_MISMATCH_DATA, DEFAULT_IGNORE_MISMATCH_DATA)
+
+    fun getAutoCheckUpdate(): Boolean =
+        settingsPre.getBoolean(KEY_AUTO_CHECK_UPDATE, DEFAULT_AUTO_CHECK_UPDATE)
 
     fun getUpdateDifficulty(): Set<Int> {
         val selectedSet =

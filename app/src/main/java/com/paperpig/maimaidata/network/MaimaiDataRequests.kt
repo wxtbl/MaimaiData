@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.paperpig.maimaidata.model.AppUpdateModel
 import com.paperpig.maimaidata.model.ChartsResponse
+import com.paperpig.maimaidata.model.GitHubRelease
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -53,6 +54,20 @@ object MaimaiDataRequests {
             .compose(MaimaiDataTransformer.handleResult())
             .flatMap {
                 val model = Gson().fromJson(it, AppUpdateModel::class.java)
+                Observable.just(model)
+            }
+
+    /**
+     * fetch latest GitHub release for app self-update
+     */
+    fun fetchLatestGitHubRelease(): Observable<GitHubRelease> =
+        MaimaiDataClient
+            .instance
+            .getService()
+            .getLatestGitHubRelease()
+            .compose(MaimaiDataTransformer.handleResult())
+            .flatMap {
+                val model = Gson().fromJson(it, GitHubRelease::class.java)
                 Observable.just(model)
             }
 

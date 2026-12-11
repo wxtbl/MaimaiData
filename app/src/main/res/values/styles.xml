@@ -44,6 +44,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowActivityTransitions">true</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.MaimaiData.Material3</item>
     </style>
 
     <!-- Shape Appearances -->
@@ -125,4 +126,35 @@
     </style>
 
     <style name="ButtonStyle" parent="Widget.Material3.Button" />
+
+    <!-- Material Design 3 Preference Theme -->
+    <style name="PreferenceThemeOverlay.MaimaiData.Material3" parent="PreferenceThemeOverlay">
+        <item name="preferenceCategoryStyle">@style/Preference.MaimaiData.Category</item>
+        <item name="preferenceStyle">@style/Preference.MaimaiData.Item</item>
+        <item name="dialogPreferenceStyle">@style/Preference.MaimaiData.DialogPreference</item>
+        <item name="editTextPreferenceStyle">@style/Preference.MaimaiData.EditTextPreference</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.MaimaiData.SwitchPreferenceCompat</item>
+        <item name="preferenceCategoryTitleTextColor">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Preference.MaimaiData.Category" parent="Preference.Category.Material">
+        <item name="android:layout">@layout/preference_category_md3</item>
+    </style>
+
+    <style name="Preference.MaimaiData.Item" parent="Preference.Material">
+        <item name="android:layout">@layout/preference_item_md3</item>
+    </style>
+
+    <style name="Preference.MaimaiData.DialogPreference" parent="Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/preference_item_md3</item>
+    </style>
+
+    <style name="Preference.MaimaiData.EditTextPreference" parent="Preference.DialogPreference.EditTextPreference.Material">
+        <item name="android:layout">@layout/preference_item_md3</item>
+    </style>
+
+    <style name="Preference.MaimaiData.SwitchPreferenceCompat" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/preference_item_md3</item>
+        <item name="android:widgetLayout">@layout/preference_widget_material_switch</item>
+    </style>
 </resources>

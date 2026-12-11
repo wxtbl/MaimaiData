@@ -24,6 +24,7 @@ import com.paperpig.maimaidata.repository.SongDataRepository
 import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.ui.rating.RatingFragment
 import com.paperpig.maimaidata.ui.songlist.SongListFragment
+import com.paperpig.maimaidata.utils.GitHubUpdateManager
 import com.paperpig.maimaidata.utils.JsonConvertToDb
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.utils.setupEdgeToEdge
@@ -37,8 +38,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ratingFragment: RatingFragment
     private lateinit var songListFragment: SongListFragment
     private var updateDisposable: Disposable? = null
+    private var appUpdateDisposable: Disposable? = null
     private var checkChartStatusDisposable: Disposable? = null
     private var isUpdateChecked = false
+    private var isAppUpdateChecked = false
     private var downloadTask: DownloadTask? = null
     private var appliedDynamicColor: Boolean = false
 
@@ -118,45 +121,45 @@ class MainActivity : AppCompatActivity() {
             updateDisposable?.dispose()
             checkUpdate()
         }
+        if (!isAppUpdateChecked && Settings.getAutoCheckUpdate()) {
+            appUpdateDisposable?.dispose()
+            checkAppUpdate()
+        }
+    }
+
+    override fun onDestroy() {
+        updateDisposable?.dispose()
+        appUpdateDisposable?.dispose()
+        checkChartStatusDisposable?.dispose()
+        super.onDestroy()
     }
 
     /**
-     * check update
+     * check app release update from GitHub
+     */
+    private fun checkAppUpdate() {
+        isAppUpdateChecked = true
+        appUpdateDisposable = GitHubUpdateManager.checkUpdate(
+            activity = this,
+            manual = false
+        )
+    }
+
+    /**
+     * check song database update
      */
     private fun checkUpdate() {
         updateDisposable = MaimaiDataRequests.fetchUpdateInfo().subscribe({
             isUpdateChecked = true
-            if (it.version != null && it.version!! > BuildConfig.VERSION_NAME && !it.url.isNullOrBlank()) {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(
-                        this@MainActivity.getString(
-                            R.string.maimai_data_update_title, it.version
-                        )
-                    )
-                    .setMessage(
-                        (it.info
-                            ?: this@MainActivity.getString(R.string.maimai_data_update_default_content)).replace(
-                            "\\n", "\n"
-                        )
-                    )
-                    .setPositiveButton(R.string.maimai_data_update_download) { _, _ ->
-                        startActivity(Intent().apply {
-                            action = Intent.ACTION_VIEW
-                            data = Uri.parse(it.url)
-                        })
-                    }
-                    .setNegativeButton(R.string.common_cancel, null)
-                    .setCancelable(true)
-                    .show()
-            } else if (SpUtil.getDataVersion() < it.dataVersion4!!
-            ) {
+            val remoteDataVersion = it.dataVersion4
+            if (!remoteDataVersion.isNullOrBlank() && SpUtil.getDataVersion() < remoteDataVersion) {
                 MaterialAlertDialogBuilder(this)
                     .setTitle(this@MainActivity.getString(R.string.maimai_data_data_update_title))
                     .setMessage(
                         String.format(
                             this@MainActivity.getString(R.string.maimai_data_data_update_info),
                             SpUtil.getDataVersion(),
-                            it.dataVersion4
+                            remoteDataVersion
                         )
                     )
                     .setPositiveButton(R.string.maimai_data_update_download) { _, _ ->

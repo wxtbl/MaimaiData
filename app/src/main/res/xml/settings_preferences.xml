@@ -69,17 +69,32 @@
             app:iconSpaceReserved="false"
             app:key="select_difficulties"
             app:title="@string/settings_update_difficulty" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:key="ignore_mismatch_data"
+            app:summary="@string/settings_ignore_mismatch_data_summary"
+            app:title="@string/settings_ignore_mismatch_data" />
     </PreferenceCategory>
 
     <PreferenceCategory
         app:iconSpaceReserved="false"
         app:title="@string/settings_category_other">
 
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:key="auto_check_update"
+            app:summary="@string/settings_auto_check_update_summary"
+            app:title="@string/settings_auto_check_update" />
+
         <Preference
             app:fragment="com.paperpig.maimaidata.ui.about.AboutFragment"
             app:iconSpaceReserved="false"
             app:key="jump_to_about"
-            app:title="@string/about" />
+            app:title="@string/about"
+            app:widgetLayout="@layout/preference_widget_chevron_md3" />
     </PreferenceCategory>
 
 </PreferenceScreen>

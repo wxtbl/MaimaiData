@@ -3,6 +3,8 @@ package com.paperpig.maimaidata.ui.about
 import android.os.Bundle
 import android.view.MenuItem
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.paperpig.maimaidata.R
@@ -14,6 +16,24 @@ class SettingsActivity : AppCompatActivity(),
 
     private lateinit var binding: ActivitySettingsBinding
 
+    private val fragmentLifecycleCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
+        override fun onFragmentResumed(fm: FragmentManager, f: Fragment) {
+            if (f.id == R.id.about_container) {
+                updateToolbarTitle(f)
+            }
+        }
+    }
+
+    private val backStackListener = object : FragmentManager.OnBackStackChangedListener {
+        override fun onBackStackChanged() {
+            updateToolbarTitle()
+        }
+
+        override fun onBackStackChangeCommitted(fragment: Fragment, pop: Boolean) {
+            updateToolbarTitle()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
@@ -24,6 +44,12 @@ class SettingsActivity : AppCompatActivity(),
             bottomInsetView = binding.aboutContainer
         )
 
+        setSupportActionBar(binding.toolbarLayout.toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        supportFragmentManager.registerFragmentLifecycleCallbacks(fragmentLifecycleCallbacks, false)
+        supportFragmentManager.addOnBackStackChangedListener(backStackListener)
+
         if (savedInstanceState == null) {
             supportFragmentManager
                 .beginTransaction()
@@ -31,16 +57,29 @@ class SettingsActivity : AppCompatActivity(),
                 .commit()
         }
 
-        setSupportActionBar(binding.toolbarLayout.toolbar)
-        supportActionBar?.apply {
-            setTitle(R.string.settings)
-            setDisplayHomeAsUpEnabled(true)
-        }
+        updateToolbarTitle()
+    }
 
-        supportFragmentManager.addOnBackStackChangedListener {
-            val isRoot = supportFragmentManager.backStackEntryCount == 0
-            supportActionBar?.setTitle(if (isRoot) R.string.settings else R.string.about)
+    override fun onDestroy() {
+        supportFragmentManager.unregisterFragmentLifecycleCallbacks(fragmentLifecycleCallbacks)
+        supportFragmentManager.removeOnBackStackChangedListener(backStackListener)
+        super.onDestroy()
+    }
+
+    private fun updateToolbarTitle(
+        fragment: Fragment? = supportFragmentManager.findFragmentById(R.id.about_container)
+    ) {
+        val titleRes = when (fragment) {
+            is AboutFragment -> R.string.about
+            is SettingsFragment -> R.string.settings
+            else -> if (supportFragmentManager.backStackEntryCount == 0) {
+                R.string.settings
+            } else {
+                R.string.about
+            }
         }
+        supportActionBar?.setTitle(titleRes)
+        binding.toolbarLayout.toolbar.setTitle(titleRes)
     }
 
     override fun onPreferenceStartFragment(
@@ -61,7 +100,6 @@ class SettingsActivity : AppCompatActivity(),
             .replace(R.id.about_container, fragment)
             .addToBackStack(null)
             .commit()
-        supportActionBar?.title = pref.title
         return true
     }
 

@@ -7,6 +7,12 @@
 
     <Preference
         app:iconSpaceReserved="false"
+        app:key="check_update"
+        app:title="@string/check_update"
+        app:widgetLayout="@layout/preference_widget_chevron_md3" />
+
+    <Preference
+        app:iconSpaceReserved="false"
         app:key="base_data_version"
         app:title="@string/local_data_version" />
 
@@ -18,15 +24,18 @@
     <Preference
         app:iconSpaceReserved="false"
         app:key="project_url"
-        app:title="@string/project_url" />
+        app:title="@string/project_url"
+        app:widgetLayout="@layout/preference_widget_chevron_md3" />
 
     <Preference
         app:iconSpaceReserved="false"
         app:key="forked_from"
-        app:title="@string/forked_from_title" />
+        app:title="@string/forked_from_title"
+        app:widgetLayout="@layout/preference_widget_chevron_md3" />
 
     <Preference
         app:iconSpaceReserved="false"
         app:key="feedback"
-        app:title="@string/feedback" />
+        app:title="@string/feedback"
+        app:widgetLayout="@layout/preference_widget_chevron_md3" />
 </PreferenceScreen>
