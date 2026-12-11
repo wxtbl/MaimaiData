@@ -13,12 +13,9 @@
             app:title="@string/settings_theme_mode"
             app:useSimpleSummaryProvider="true" />
 
-        <SwitchPreferenceCompat
-            app:defaultValue="true"
+        <com.paperpig.maimaidata.ui.about.ThemeColorPreference
             app:iconSpaceReserved="false"
-            app:key="enable_dynamic_color"
-            app:summary="@string/settings_dynamic_color_summary"
-            app:title="@string/settings_dynamic_color" />
+            app:key="theme_color_scheme" />
     </PreferenceCategory>
 
     <PreferenceCategory

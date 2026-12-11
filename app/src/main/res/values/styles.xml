@@ -157,4 +157,59 @@
         <item name="android:layout">@layout/preference_item_md3</item>
         <item name="android:widgetLayout">@layout/preference_widget_material_switch</item>
     </style>
+
+    <!-- Fallback Theme Overlays for Pre-Android 12 Devices -->
+    <style name="ThemeOverlay.MaimaiData.PrismPurple" parent="">
+        <item name="colorPrimary">#6750A4</item>
+        <item name="colorPrimaryContainer">#EADDFF</item>
+        <item name="colorOnPrimaryContainer">#21005D</item>
+        <item name="colorSecondary">#625B71</item>
+        <item name="colorSecondaryContainer">#E8DEF8</item>
+        <item name="colorOnSecondaryContainer">#1D192B</item>
+    </style>
+
+    <style name="ThemeOverlay.MaimaiData.MintTeal" parent="">
+        <item name="colorPrimary">#006A60</item>
+        <item name="colorPrimaryContainer">#74F8E5</item>
+        <item name="colorOnPrimaryContainer">#00201C</item>
+        <item name="colorSecondary">#4A635F</item>
+        <item name="colorSecondaryContainer">#CCE8E2</item>
+        <item name="colorOnSecondaryContainer">#05201C</item>
+    </style>
+
+    <style name="ThemeOverlay.MaimaiData.SakuraPink" parent="">
+        <item name="colorPrimary">#B91D66</item>
+        <item name="colorPrimaryContainer">#FFD9E2</item>
+        <item name="colorOnPrimaryContainer">#3E001D</item>
+        <item name="colorSecondary">#74565F</item>
+        <item name="colorSecondaryContainer">#FFD9E2</item>
+        <item name="colorOnSecondaryContainer">#2B151C</item>
+    </style>
+
+    <style name="ThemeOverlay.MaimaiData.EmeraldGreen" parent="">
+        <item name="colorPrimary">#2E6C30</item>
+        <item name="colorPrimaryContainer">#B0F4A9</item>
+        <item name="colorOnPrimaryContainer">#002204</item>
+        <item name="colorSecondary">#52634F</item>
+        <item name="colorSecondaryContainer">#D5E8CF</item>
+        <item name="colorOnSecondaryContainer">#111F0F</item>
+    </style>
+
+    <style name="ThemeOverlay.MaimaiData.SunsetOrange" parent="">
+        <item name="colorPrimary">#B64A0E</item>
+        <item name="colorPrimaryContainer">#FFDBCC</item>
+        <item name="colorOnPrimaryContainer">#3A0F00</item>
+        <item name="colorSecondary">#77574A</item>
+        <item name="colorSecondaryContainer">#FFDBCC</item>
+        <item name="colorOnSecondaryContainer">#2C160C</item>
+    </style>
+
+    <style name="ThemeOverlay.MaimaiData.CrimsonRed" parent="">
+        <item name="colorPrimary">#B3261E</item>
+        <item name="colorPrimaryContainer">#FFDAD6</item>
+        <item name="colorOnPrimaryContainer">#410002</item>
+        <item name="colorSecondary">#775652</item>
+        <item name="colorSecondaryContainer">#FFDAD6</item>
+        <item name="colorOnSecondaryContainer">#2C1512</item>
+    </style>
 </resources>

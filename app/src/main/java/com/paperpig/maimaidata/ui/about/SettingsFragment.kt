@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
-import androidx.preference.SwitchPreferenceCompat
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.utils.ThemeHelper
 import com.paperpig.maimaidata.widgets.Settings
@@ -35,17 +34,8 @@ class SettingsFragment : Md3PreferenceFragmentCompat() {
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(Settings.KEY_DYNAMIC_COLOR)?.apply {
-            if (!ThemeHelper.isDynamicColorAvailable()) {
-                isEnabled = false
-                isChecked = false
-                summary = getString(R.string.settings_dynamic_color_unavailable)
-            } else {
-                setOnPreferenceChangeListener { _, _ ->
-                    view?.post { activity?.recreate() }
-                    true
-                }
-            }
+        findPreference<ThemeColorPreference>(Settings.KEY_THEME_COLOR)?.onSchemeSelected = {
+            view?.post { activity?.recreate() }
         }
     }
 }

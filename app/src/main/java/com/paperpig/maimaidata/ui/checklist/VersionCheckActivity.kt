@@ -13,6 +13,7 @@ import com.bumptech.glide.Glide
 import com.google.android.flexbox.FlexDirection
 import com.google.android.flexbox.FlexboxLayoutManager
 import com.google.android.flexbox.JustifyContent
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityVersionCheckBinding
@@ -136,7 +137,11 @@ class VersionCheckActivity : AppCompatActivity() {
         val selectedText = getThemeColor(com.google.android.material.R.attr.colorOnSecondaryContainer)
         val normalText = getThemeColor(com.google.android.material.R.attr.colorOnSurface)
 
+        val maxRecyclerHeight = (resources.displayMetrics.heightPixels * 0.52f).toInt()
         sheetBinding.versionPickerRecycler.apply {
+            layoutParams = layoutParams.apply {
+                height = maxRecyclerHeight
+            }
             layoutManager = LinearLayoutManager(this@VersionCheckActivity)
             adapter = object : RecyclerView.Adapter<VersionPickerViewHolder>() {
                 override fun onCreateViewHolder(
@@ -172,7 +177,12 @@ class VersionCheckActivity : AppCompatActivity() {
                     }
                 }
             }
-            scrollToPosition(selectedPosition)
+        }
+
+        dialog.behavior.apply {
+            isFitToContents = true
+            skipCollapsed = true
+            state = BottomSheetBehavior.STATE_EXPANDED
         }
 
         dialog.show()

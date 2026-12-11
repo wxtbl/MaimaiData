@@ -39,10 +39,12 @@ object Settings {
     const val KEY_DYNAMIC_COLOR = "enable_dynamic_color"
     private const val DEFAULT_DYNAMIC_COLOR = true
 
-    private const val KEY_IGNORE_MISMATCH_DATA = "ignore_mismatch_data"
+    const val KEY_THEME_COLOR = "theme_color_scheme"
+
+    const val KEY_IGNORE_MISMATCH_DATA = "ignore_mismatch_data"
     private const val DEFAULT_IGNORE_MISMATCH_DATA = false
 
-    private const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
+    const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
     private const val DEFAULT_AUTO_CHECK_UPDATE = true
 
 
@@ -66,6 +68,19 @@ object Settings {
 
     fun getEnableDynamicColor(): Boolean =
         settingsPre.getBoolean(KEY_DYNAMIC_COLOR, DEFAULT_DYNAMIC_COLOR)
+
+    fun getThemeColorScheme(): String {
+        val saved = settingsPre.getString(KEY_THEME_COLOR, null)
+        if (!saved.isNullOrBlank()) return saved
+        return if (getEnableDynamicColor()) "dynamic" else "maimai_blue"
+    }
+
+    fun setThemeColorScheme(schemeKey: String) {
+        settingsPre.edit()
+            .putString(KEY_THEME_COLOR, schemeKey)
+            .putBoolean(KEY_DYNAMIC_COLOR, schemeKey == "dynamic")
+            .apply()
+    }
 
     fun getIgnoreMismatchData(): Boolean =
         settingsPre.getBoolean(KEY_IGNORE_MISMATCH_DATA, DEFAULT_IGNORE_MISMATCH_DATA)

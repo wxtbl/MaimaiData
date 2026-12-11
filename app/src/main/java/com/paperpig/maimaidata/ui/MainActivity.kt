@@ -43,11 +43,11 @@ class MainActivity : AppCompatActivity() {
     private var isUpdateChecked = false
     private var isAppUpdateChecked = false
     private var downloadTask: DownloadTask? = null
-    private var appliedDynamicColor: Boolean = false
+    private var appliedThemeColor: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        appliedDynamicColor = Settings.getEnableDynamicColor()
+        appliedThemeColor = Settings.getThemeColorScheme()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -113,7 +113,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (appliedDynamicColor != Settings.getEnableDynamicColor()) {
+        if (appliedThemeColor != Settings.getThemeColorScheme()) {
             recreate()
             return
         }

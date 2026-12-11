@@ -185,6 +185,17 @@
     <string name="settings_dynamic_color">动态取色 (Material You)</string>
     <string name="settings_dynamic_color_summary">Android 12+ 根据系统壁纸自动生成配色</string>
     <string name="settings_dynamic_color_unavailable">当前系统版本不支持动态取色</string>
+    <string name="settings_theme_color_title">动态取色主题</string>
+    <string name="settings_theme_color_summary_dynamic">跟随系统壁纸自动生成 Material You 配色</string>
+    <string name="settings_theme_color_summary_seed">基于所选种子色动态生成整套 Material You 配色</string>
+    <string name="theme_color_dynamic">跟随壁纸</string>
+    <string name="theme_color_maimai_blue">舞萌蓝</string>
+    <string name="theme_color_prism_purple">PRiSM 紫</string>
+    <string name="theme_color_mint_teal">薄荷青</string>
+    <string name="theme_color_sakura_pink">樱花粉</string>
+    <string name="theme_color_emerald_green">翡翠绿</string>
+    <string name="theme_color_sunset_orange">落日橙</string>
+    <string name="theme_color_crimson_red">绯红</string>
     <string name="search_filter_genre">歌曲分类</string>
     <string name="search_filter_version">所属版本</string>
     <string name="search_filter_other">其他筛选</string>
