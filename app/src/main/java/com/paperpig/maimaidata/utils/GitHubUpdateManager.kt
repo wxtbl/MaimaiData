@@ -3,14 +3,20 @@ package com.paperpig.maimaidata.utils
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.paperpig.maimaidata.BuildConfig
@@ -18,6 +24,7 @@ import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.model.GitHubRelease
 import com.paperpig.maimaidata.model.GitHubReleaseAsset
 import com.paperpig.maimaidata.network.MaimaiDataRequests
+import com.paperpig.maimaidata.widgets.MaxHeightScrollView
 import io.reactivex.disposables.Disposable
 import okhttp3.Call
 import okhttp3.OkHttpClient
@@ -145,42 +152,141 @@ object GitHubUpdateManager {
 
     private fun showUpdateDialog(activity: Activity, release: GitHubRelease) {
         val apkAsset = pickApkAsset(release)
-        val releaseNotes = release.body?.trim().takeUnless { it.isNullOrEmpty() }
+        val rawNotes = release.body?.trim().takeUnless { it.isNullOrEmpty() }
             ?: activity.getString(R.string.maimai_data_update_default_content)
 
-        val messageBuilder = StringBuilder()
-        if (!release.name.isNullOrBlank() && release.name != release.tagName) {
-            messageBuilder.append(release.name).append("\n\n")
-        }
-        messageBuilder.append(releaseNotes)
+        val dialogView = LayoutInflater.from(activity)
+            .inflate(R.layout.dialog_update_available_md3, null)
+        val versionBadge = dialogView.findViewById<TextView>(R.id.update_version_badge)
+        val sizeText = dialogView.findViewById<TextView>(R.id.update_size_text)
+        val notesScroll = dialogView.findViewById<MaxHeightScrollView>(R.id.update_notes_scroll)
+        val notesText = dialogView.findViewById<TextView>(R.id.update_notes_text)
+        val primaryButton = dialogView.findViewById<MaterialButton>(R.id.update_primary_button)
+        val browserButton = dialogView.findViewById<MaterialButton>(R.id.update_browser_button)
+        val laterButton = dialogView.findViewById<MaterialButton>(R.id.update_later_button)
+
+        versionBadge.text = release.tagName
         if (apkAsset != null && apkAsset.size > 0) {
-            messageBuilder.append("\n\n")
-            messageBuilder.append(
-                activity.getString(R.string.update_apk_size, formatBytes(apkAsset.size))
-            )
+            sizeText.text = formatBytes(apkAsset.size)
+            sizeText.visibility = View.VISIBLE
+        } else {
+            sizeText.visibility = View.GONE
         }
 
-        val builder = MaterialAlertDialogBuilder(activity)
-            .setTitle(activity.getString(R.string.maimai_data_update_title, release.tagName))
-            .setMessage(messageBuilder.toString())
-            .setNegativeButton(R.string.update_later, null)
+        notesScroll.maxHeightPx = (activity.resources.displayMetrics.heightPixels * 0.36f).toInt()
+        notesText.text = formatReleaseNotes(rawNotes)
+
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setView(dialogView)
+            .create()
 
         if (apkAsset != null) {
-            builder.setPositiveButton(R.string.update_install_now) { _, _ ->
+            primaryButton.setText(R.string.update_install_now)
+            primaryButton.setOnClickListener {
+                dialog.dismiss()
                 downloadAndInstallApk(activity, apkAsset, release.htmlUrl)
             }
             if (release.htmlUrl.isNotBlank()) {
-                builder.setNeutralButton(R.string.update_open_in_browser) { _, _ ->
+                browserButton.visibility = View.VISIBLE
+                browserButton.setOnClickListener {
+                    dialog.dismiss()
                     openInBrowser(activity, release.htmlUrl)
                 }
+            } else {
+                browserButton.visibility = View.GONE
             }
         } else if (release.htmlUrl.isNotBlank()) {
-            builder.setPositiveButton(R.string.update_open_in_browser) { _, _ ->
+            primaryButton.setText(R.string.update_open_in_browser)
+            primaryButton.setOnClickListener {
+                dialog.dismiss()
                 openInBrowser(activity, release.htmlUrl)
+            }
+            browserButton.visibility = View.GONE
+        } else {
+            primaryButton.visibility = View.GONE
+            browserButton.visibility = View.GONE
+        }
+
+        laterButton.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun formatReleaseNotes(raw: String): CharSequence {
+        val result = SpannableStringBuilder()
+        val lines = raw.replace("\r\n", "\n").lines()
+        val linkRegex = Regex("\\[([^\\]]+)]\\([^)]+\\)")
+        val boldRegex = Regex("\\*\\*(.+?)\\*\\*")
+
+        lines.forEachIndexed { index, rawLine ->
+            val trimmed = rawLine.trim()
+            if (trimmed.isEmpty()) {
+                if (result.isNotEmpty() && !result.endsWith("\n\n")) {
+                    result.append("\n")
+                }
+                return@forEachIndexed
+            }
+
+            if (result.isNotEmpty() && !result.endsWith("\n")) {
+                result.append("\n")
+            }
+
+            val isHeading = trimmed.startsWith("#")
+            val lineStart = result.length
+            val cleanedLine = when {
+                isHeading -> trimmed.trimStart('#').trim()
+                rawLine.startsWith("  - ") || rawLine.startsWith("  * ") ->
+                    "  ◦ " + trimmed.removePrefix("-").removePrefix("*").trim()
+                trimmed.startsWith("- ") || trimmed.startsWith("* ") ->
+                    "• " + trimmed.removePrefix("-").removePrefix("*").trim()
+                trimmed.startsWith("> ") ->
+                    trimmed.removePrefix(">").trim()
+                else -> trimmed
+            }
+                .replace(linkRegex, "$1")
+                .replace("`", "")
+
+            // 解析 **粗体**
+            var cursor = 0
+            for (match in boldRegex.findAll(cleanedLine)) {
+                if (match.range.first > cursor) {
+                    result.append(cleanedLine.substring(cursor, match.range.first))
+                }
+                val boldStart = result.length
+                result.append(match.groupValues[1])
+                result.setSpan(
+                    StyleSpan(Typeface.BOLD),
+                    boldStart,
+                    result.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                cursor = match.range.last + 1
+            }
+            if (cursor < cleanedLine.length) {
+                result.append(cleanedLine.substring(cursor))
+            }
+
+            if (isHeading && result.length > lineStart) {
+                result.setSpan(
+                    StyleSpan(Typeface.BOLD),
+                    lineStart,
+                    result.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+
+            if (index < lines.lastIndex) {
+                result.append("\n")
             }
         }
 
-        builder.show()
+        // 去掉末尾多余换行
+        while (result.isNotEmpty() && result[result.length - 1] == '\n') {
+            result.delete(result.length - 1, result.length)
+        }
+        return result
     }
 
     private fun cancelActiveDownload() {

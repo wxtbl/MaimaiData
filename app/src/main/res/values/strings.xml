@@ -220,6 +220,7 @@
     <string name="checking_update">正在检查更新…</string>
     <string name="already_latest_version">当前已是最新版本 (%1$s)</string>
     <string name="check_update_failed">检查更新失败，请检查网络连接</string>
+    <string name="update_new_version_found">发现新版本</string>
     <string name="update_install_now">下载并安装</string>
     <string name="update_open_in_browser">浏览器打开</string>
     <string name="update_later">稍后再说</string>
