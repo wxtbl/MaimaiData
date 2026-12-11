@@ -159,6 +159,7 @@ class VersionCheckAdapter(
                     when (displayMode) {
                         0 -> {
                             Glide.with(holder.itemView.context).load(record.getRankIcon())
+                                .fitCenter()
                                 .override(
                                     50.toDp().toInt(),
                                     22.toDp().toInt()

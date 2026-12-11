@@ -243,9 +243,16 @@ object CreateBest50 {
         canvas.drawBitmap(typeBitmap, 101f, 0f, null)
 
 
-        //绘制rank标记
-        val rankBitmap = trim(drawableToBitmap(context, record.getRankIcon(), 100, 36))
-        canvas.drawBitmap(rankBitmap, 22f, 145f, null)
+        //绘制rank标记（保持原始宽高比等比缩放，防止不同宽高的图标拉伸变形）
+        val rawRankBitmap = trim(BitmapFactory.decodeResource(context.resources, record.getRankIcon()))
+        val maxRankWidth = 90f
+        val maxRankHeight = 34f
+        val rankScale = minOf(maxRankWidth / rawRankBitmap.width, maxRankHeight / rawRankBitmap.height)
+        val scaledRankWidth = (rawRankBitmap.width * rankScale).toInt().coerceAtLeast(1)
+        val scaledRankHeight = (rawRankBitmap.height * rankScale).toInt().coerceAtLeast(1)
+        val rankBitmap = rawRankBitmap.scale(scaledRankWidth, scaledRankHeight, true)
+        val rankTop = 145f + (36f - scaledRankHeight) / 2f
+        canvas.drawBitmap(rankBitmap, 22f, rankTop, null)
 
 
         //绘制fc/fs标记
