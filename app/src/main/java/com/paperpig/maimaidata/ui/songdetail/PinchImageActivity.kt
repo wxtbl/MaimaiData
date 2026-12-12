@@ -2,7 +2,9 @@ package com.paperpig.maimaidata.ui.songdetail
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -11,17 +13,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
+import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityPinchImageBinding
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
-import com.bumptech.glide.Glide
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.PictureUtils
@@ -34,6 +36,9 @@ class PinchImageActivity : AppCompatActivity() {
     private lateinit var permissionHelper: PermissionHelper
 
     private var coverDrawable: Drawable? = null
+    private var candidateUrls: List<String> = emptyList()
+    private var thumbnailUrl: String? = null
+    private var coverFileName: String = "cover"
 
     val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -54,11 +59,17 @@ class PinchImageActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         binding = ActivityPinchImageBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val initialTop = binding.topBarContainer.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(binding.topBarContainer) { v, insets ->
+            val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+            v.updatePadding(top = initialTop + statusBars.top)
+            insets
+        }
 
         val initialBottom = binding.coverButtonGroup.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(binding.coverButtonGroup) { v, insets ->
@@ -69,34 +80,43 @@ class PinchImageActivity : AppCompatActivity() {
 
         permissionHelper = PermissionHelper.with(this)
 
-        val thumbnailUrl = intent.getStringExtra(IMAGE_URL)
+        thumbnailUrl = intent.getStringExtra(IMAGE_URL)
+        val rawCoverId = intent.getStringExtra(COVER_ID)?.trim()
+        coverFileName = rawCoverId?.padStart(5, '0') ?: "cover"
+        candidateUrls = buildCoverCandidateUrls(rawCoverId, thumbnailUrl)
 
-        val largeImageId = intent.getStringExtra(COVER_ID)?.padStart(5, '0')
+        if (candidateUrls.isNotEmpty()) {
+            loadCoverCandidate(0)
+        } else {
+            Toast.makeText(this, R.string.download_cover_error, Toast.LENGTH_SHORT).show()
+        }
 
-        val largeCoverUrl = "${MaimaiDataClient.DIVING_FISH_COVER_URL}$largeImageId.png"
+        binding.closePreviewBtn.setOnClickListener {
+            finishAfterTransition()
+        }
 
-        Glide.with(this)
-            .load(largeCoverUrl)
-            .thumbnail(Glide.with(this).load(thumbnailUrl))
-            .addListener(coverLoadListener())
-            .into(binding.pinchImageView)
-
-        //图片保存
+        // 图片下载保存
         binding.saveCoverBtn.setDebouncedClickListener {
-            coverDrawable?.apply {
-                permissionHelper.registerLauncher(requestPermissionLauncher)
-                    .checkStoragePermission(object :
-                        PermissionHelper.PermissionCallback {
-                        override fun onAllGranted() {
-                            lifecycleScope.launch {
-                                PictureUtils.savePicture(
-                                    this@PinchImageActivity,
-                                    coverDrawable!!.toBitmap(400, 400),
-                                    PictureUtils.coverPath,
-                                    largeImageId!!
-                                )
+            val drawable = coverDrawable ?: return@setDebouncedClickListener
+            val saveAction = {
+                lifecycleScope.launch {
+                    PictureUtils.savePicture(
+                        this@PinchImageActivity,
+                        drawableToHighResBitmap(drawable),
+                        PictureUtils.coverPath,
+                        coverFileName
+                    )
+                }
+            }
 
-                            }
+            // Android 10+ 写入 MediaStore 公共图片目录无需存储权限
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                saveAction()
+            } else {
+                permissionHelper.registerLauncher(requestPermissionLauncher)
+                    .checkStoragePermission(object : PermissionHelper.PermissionCallback {
+                        override fun onAllGranted() {
+                            saveAction()
                         }
 
                         override fun onDenied(deniedPermissions: List<String>) {
@@ -106,42 +126,38 @@ class PinchImageActivity : AppCompatActivity() {
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
-
                     })
-
             }
         }
-        //图片分享
+
+        // 图片分享
         binding.shareCoverBtn.setDebouncedClickListener {
-            coverDrawable?.apply {
-                lifecycleScope.launch {
-                    PictureUtils.saveCacheBitmap(
+            val drawable = coverDrawable ?: return@setDebouncedClickListener
+            lifecycleScope.launch {
+                PictureUtils.saveCacheBitmap(
+                    this@PinchImageActivity,
+                    drawableToHighResBitmap(drawable)
+                )?.apply {
+                    val uriForFile = FileProvider.getUriForFile(
                         this@PinchImageActivity,
-                        coverDrawable!!.toBitmap(400, 400)
-                    )?.apply {
-                        val uriForFile = FileProvider.getUriForFile(
-                            this@PinchImageActivity,
-                            "${application.packageName}.fileprovider",
-                            this
-                        )
+                        "${application.packageName}.fileprovider",
+                        this
+                    )
 
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "image/*"
-                            putExtra(Intent.EXTRA_STREAM, uriForFile)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-
-                        startActivity(
-                            Intent.createChooser(
-                                shareIntent,
-                                getString(R.string.share_cover)
-                            )
-                        )
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/*"
+                        putExtra(Intent.EXTRA_STREAM, uriForFile)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
 
+                    startActivity(
+                        Intent.createChooser(
+                            shareIntent,
+                            getString(R.string.share_cover)
+                        )
+                    )
                 }
             }
-
         }
 
         binding.pinchImageView.setOnClickListener {
@@ -149,23 +165,91 @@ class PinchImageActivity : AppCompatActivity() {
         }
     }
 
+    private fun buildCoverCandidateUrls(coverId: String?, fallbackThumbUrl: String?): List<String> {
+        val urls = LinkedHashSet<String>()
+        val numericId = coverId?.toIntOrNull()
+        if (numericId != null && numericId > 0) {
+            val baseId = numericId % 10000
+            if (baseId > 0) {
+                // 1. 落雪高清封面库（400x400，统一用 id % 10000，兼容标准/DX/复刻/宴会场）
+                urls.add("${MaimaiDataClient.LXNS_COVER_URL}$baseId.png")
+            }
+            // 2. 水鱼原始 ID 高清封面（适配纯 DX 新曲 11xxx）
+            val rawPad5 = numericId.toString().padStart(5, '0')
+            urls.add("${MaimaiDataClient.DIVING_FISH_COVER_URL}$rawPad5.png")
+            // 3. 水鱼基础 ID 高清封面（适配 DX 复刻 10xxx 与宴会场 100xxx）
+            if (baseId > 0) {
+                val basePad5 = baseId.toString().padStart(5, '0')
+                urls.add("${MaimaiDataClient.DIVING_FISH_COVER_URL}$basePad5.png")
+            }
+        } else if (!coverId.isNullOrBlank()) {
+            val rawPad5 = coverId.padStart(5, '0')
+            urls.add("${MaimaiDataClient.DIVING_FISH_COVER_URL}$rawPad5.png")
+        }
 
-    /**
-     * 网络图片加载监听
-     */
-    private fun coverLoadListener(): RequestListener<Drawable> {
-        return object : RequestListener<Drawable> {
+        if (!fallbackThumbUrl.isNullOrBlank()) {
+            urls.add(fallbackThumbUrl)
+        }
+        return urls.toList()
+    }
+
+    private fun loadCoverCandidate(index: Int) {
+        if (isFinishing || isDestroyed || index !in candidateUrls.indices) return
+
+        val url = candidateUrls[index]
+        val request = Glide.with(this).load(url)
+
+        val thumb = thumbnailUrl
+        if (!thumb.isNullOrBlank() && thumb != url) {
+            request.thumbnail(
+                Glide.with(this)
+                    .load(thumb)
+                    .addListener(object : RequestListener<Drawable> {
+                        override fun onLoadFailed(
+                            e: GlideException?,
+                            model: Any?,
+                            target: Target<Drawable>,
+                            isFirstResource: Boolean
+                        ): Boolean = false
+
+                        override fun onResourceReady(
+                            resource: Drawable,
+                            model: Any,
+                            target: Target<Drawable>?,
+                            dataSource: DataSource,
+                            isFirstResource: Boolean
+                        ): Boolean {
+                            if (coverDrawable == null) {
+                                coverDrawable = resource
+                                binding.coverButtonGroup.visibility = View.VISIBLE
+                            }
+                            return false
+                        }
+                    })
+            )
+        }
+
+        request.addListener(object : RequestListener<Drawable> {
             override fun onLoadFailed(
                 e: GlideException?,
                 model: Any?,
                 target: Target<Drawable>,
                 isFirstResource: Boolean
             ): Boolean {
-                Toast.makeText(
-                    this@PinchImageActivity,
-                    R.string.download_cover_error,
-                    Toast.LENGTH_SHORT
-                ).show()
+                val nextIndex = index + 1
+                if (nextIndex < candidateUrls.size) {
+                    binding.pinchImageView.post {
+                        loadCoverCandidate(nextIndex)
+                    }
+                    return true
+                }
+                if (coverDrawable == null) {
+                    Toast.makeText(
+                        this@PinchImageActivity,
+                        R.string.download_cover_error,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
                 return false
             }
 
@@ -176,18 +260,21 @@ class PinchImageActivity : AppCompatActivity() {
                 dataSource: DataSource,
                 isFirstResource: Boolean
             ): Boolean {
-                //加载完成显示按钮
-                binding.coverButtonGroup.visibility = View.VISIBLE
                 coverDrawable = resource
+                binding.coverButtonGroup.visibility = View.VISIBLE
                 return false
             }
-        }
+        }).into(binding.pinchImageView)
     }
 
+    private fun drawableToHighResBitmap(drawable: Drawable): Bitmap {
+        val w = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 400
+        val h = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 400
+        return drawable.toBitmap(w, h)
+    }
 
     override fun finishAfterTransition() {
         binding.pinchImageView.reset()
         super.finishAfterTransition()
     }
-
 }

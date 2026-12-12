@@ -13,8 +13,8 @@ android {
         applicationId = "com.wxtbl.maimaidata"
         minSdk = 24
         targetSdk = 34
-        versionCode = 75
-        versionName = "2.7.0_md3_20261211_ver5.0"
+        versionCode = 76
+        versionName = "2.7.0_md3_20261212"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ksp {

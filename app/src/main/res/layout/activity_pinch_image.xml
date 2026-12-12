@@ -14,35 +14,57 @@
         android:layout_height="match_parent"
         android:transitionName="shared_image" />
 
+    <FrameLayout
+        android:id="@+id/top_bar_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/close_preview_btn"
+            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:contentDescription="@string/close_preview"
+            app:backgroundTint="#66000000"
+            app:icon="@drawable/ic_md3_close_24"
+            app:iconTint="@color/white" />
+    </FrameLayout>
+
     <LinearLayout
         android:id="@+id/cover_button_group"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="20dp"
         android:layout_marginBottom="24dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/share_cover_btn"
-            style="?attr/floatingActionButtonSecondaryStyle"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
             android:layout_marginEnd="12dp"
-            android:contentDescription="@string/share_cover"
-            app:fabSize="normal"
-            app:srcCompat="@drawable/ic_md3_share_24" />
+            android:paddingHorizontal="20dp"
+            android:text="@string/share_cover"
+            app:cornerRadius="24dp"
+            app:icon="@drawable/ic_md3_share_24" />
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/save_cover_btn"
-            style="?attr/floatingActionButtonPrimaryStyle"
+            style="@style/Widget.Material3.Button"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/save_best"
-            app:fabSize="normal"
-            app:srcCompat="@drawable/ic_md3_download_24" />
+            android:layout_height="48dp"
+            android:paddingHorizontal="22dp"
+            android:text="@string/download_cover"
+            app:cornerRadius="24dp"
+            app:icon="@drawable/ic_md3_download_24" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

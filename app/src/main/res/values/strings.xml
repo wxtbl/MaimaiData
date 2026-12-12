@@ -66,6 +66,8 @@
     <string name="inner_level_down">%.1f↓</string>
     <string name="inner_level_old">(%.1f)</string>
     <string name="download_cover_error">下载图片失败</string>
+    <string name="download_cover">下载图片</string>
+    <string name="close_preview">关闭预览</string>
     <string name="share_cover">分享图片</string>
 
 

@@ -81,9 +81,11 @@ object PictureUtils {
                         }
                     } catch (e: Exception) {
                         e.printStackTrace()
-                        Toast.makeText(
-                            context, R.string.image_generation_error, Toast.LENGTH_SHORT
-                        ).show()
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                context, R.string.image_generation_error, Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                 }
 
@@ -113,9 +115,11 @@ object PictureUtils {
 
                 } catch (e: Exception) {
                     e.printStackTrace()
-                    Toast.makeText(
-                        context, R.string.image_generation_error, Toast.LENGTH_SHORT
-                    ).show()
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            context, R.string.image_generation_error, Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
 
             }
