@@ -25,7 +25,6 @@ import com.paperpig.maimaidata.utils.CreateBest50
 import com.paperpig.maimaidata.utils.JsonConvertToDb
 import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.SpUtil
-import com.paperpig.maimaidata.utils.getThemeColor
 import com.paperpig.maimaidata.utils.setupEdgeToEdge
 import com.paperpig.maimaidata.widgets.Settings
 import kotlinx.coroutines.launch
@@ -100,14 +99,7 @@ class ProberActivity : AppCompatActivity() {
             }
         }
 
-        binding.refreshLayout.apply {
-            isEnabled = false
-            isRefreshing = true
-            setColorSchemeColors(getThemeColor(androidx.appcompat.R.attr.colorPrimary))
-            setProgressBackgroundColorSchemeColor(
-                getThemeColor(com.google.android.material.R.attr.colorSurfaceContainerHigh)
-            )
-        }
+        binding.loading.visibility = View.VISIBLE
 
         getRecord(list)
     }
@@ -115,7 +107,7 @@ class ProberActivity : AppCompatActivity() {
     @SuppressLint("CheckResult")
     private fun getRecord(list: List<SongWithChartsEntity>) {
         MaimaiDataRequests.getRecords(SpUtil.getCookie()).subscribe({ it ->
-            binding.refreshLayout.isRefreshing = false
+            binding.loading.visibility = View.GONE
             val hasStatus = it.asJsonObject.has("status")
             if (hasStatus) {
                 if (it.asJsonObject.get("status").asString == "error") {
@@ -187,7 +179,7 @@ class ProberActivity : AppCompatActivity() {
                     })
             }
         }, { error ->
-            binding.refreshLayout.isRefreshing = false
+            binding.loading.visibility = View.GONE
             error.printStackTrace()
             Toast.makeText(this@ProberActivity, "请求出错，请重新登录", Toast.LENGTH_SHORT).show()
             startActivity(Intent(this@ProberActivity, LoginActivity::class.java))

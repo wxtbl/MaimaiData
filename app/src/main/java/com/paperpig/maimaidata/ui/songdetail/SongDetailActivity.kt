@@ -1,6 +1,7 @@
 package com.paperpig.maimaidata.ui.songdetail
 
 import android.app.ActivityOptions
+import android.app.SharedElementCallback
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -40,6 +41,12 @@ import com.paperpig.maimaidata.widgets.Settings
 class SongDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySongDetailBinding
     private lateinit var data: SongWithChartsEntity
+    private var isReturningFromCoverPreview = false
+    private val restoreSongTypeRunnable = Runnable {
+        if (!isFinishing && !isDestroyed && ::binding.isInitialized && binding.songType.alpha < 1f) {
+            binding.songType.animate().alpha(1f).setDuration(140L).start()
+        }
+    }
 
     companion object {
         const val EXTRA_DATA_KEY = "data"
@@ -53,9 +60,25 @@ class SongDetailActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        window.requestFeature(Window.FEATURE_ACTIVITY_TRANSITIONS)
         super.onCreate(savedInstanceState)
-        window.requestFeature(Window.FEATURE_CONTENT_TRANSITIONS)
         binding = ActivitySongDetailBinding.inflate(layoutInflater)
+
+        setExitSharedElementCallback(object : SharedElementCallback() {
+            override fun onSharedElementEnd(
+                sharedElementNames: MutableList<String>?,
+                sharedElements: MutableList<View>?,
+                sharedElementSnapshots: MutableList<View>?
+            ) {
+                super.onSharedElementEnd(sharedElementNames, sharedElements, sharedElementSnapshots)
+                if (isReturningFromCoverPreview) {
+                    isReturningFromCoverPreview = false
+                    binding.songType.removeCallbacks(restoreSongTypeRunnable)
+                    binding.songType.animate().cancel()
+                    binding.songType.animate().alpha(1f).setDuration(140L).start()
+                }
+            }
+        })
 
         with(binding) {
             setContentView(root)
@@ -188,6 +211,11 @@ class SongDetailActivity : AppCompatActivity() {
 
             // Full-screen jacket preview
             songJacket.setOnClickListener {
+                isReturningFromCoverPreview = false
+                binding.songType.removeCallbacks(restoreSongTypeRunnable)
+                binding.songType.animate().cancel()
+                binding.songType.alpha = 0f
+
                 val options: ActivityOptions = ActivityOptions
                     .makeSceneTransitionAnimation(
                         this@SongDetailActivity,
@@ -246,6 +274,35 @@ class SongDetailActivity : AppCompatActivity() {
                 else -> arrayOf("Re:MAS", "MAS", "EXP", "ADV", "BAS")[position]
             }
         }
+    }
+
+    override fun onActivityReenter(resultCode: Int, data: Intent?) {
+        super.onActivityReenter(resultCode, data)
+        isReturningFromCoverPreview = true
+        if (::binding.isInitialized) {
+            binding.songType.removeCallbacks(restoreSongTypeRunnable)
+            binding.songType.animate().cancel()
+            binding.songType.alpha = 0f
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::binding.isInitialized && binding.songType.alpha < 1f) {
+            binding.songType.removeCallbacks(restoreSongTypeRunnable)
+            if (isReturningFromCoverPreview) {
+                binding.songType.postDelayed(restoreSongTypeRunnable, 360L)
+            } else {
+                binding.songType.animate().alpha(1f).setDuration(120L).start()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        if (::binding.isInitialized) {
+            binding.songType.removeCallbacks(restoreSongTypeRunnable)
+        }
+        super.onDestroy()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

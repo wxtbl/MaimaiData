@@ -13,8 +13,8 @@ android {
         applicationId = "com.wxtbl.maimaidata"
         minSdk = 24
         targetSdk = 34
-        versionCode = 76
-        versionName = "2.7.0_md3_20261212"
+        versionCode = 80
+        versionName = "2.7.0_md3_20261213_ver4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ksp {
@@ -80,7 +80,7 @@ dependencies {
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
-    implementation("com.google.android.material:material:1.12.0")
+    implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("androidx.recyclerview:recyclerview:1.3.2")

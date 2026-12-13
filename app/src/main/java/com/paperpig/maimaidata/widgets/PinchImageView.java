@@ -4,6 +4,7 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
+import android.graphics.Path;
 import android.graphics.PointF;
 import android.graphics.RectF;
 import android.util.AttributeSet;
@@ -56,6 +57,25 @@ public class PinchImageView extends androidx.appcompat.widget.AppCompatImageView
      * @see #setOnLongClickListener(OnLongClickListener)
      */
     private OnLongClickListener mOnLongClickListener;
+
+    /**
+     * 共享元素过渡时用于对图片显示区域进行动态圆角裁剪的半径（px）
+     */
+    private float mCornerRadius = 0f;
+    private final RectF mCornerClipRect = new RectF();
+    private final Path mCornerClipPath = new Path();
+
+    public float getCornerRadius() {
+        return mCornerRadius;
+    }
+
+    public void setCornerRadius(float cornerRadius) {
+        float clamped = Math.max(0f, cornerRadius);
+        if (mCornerRadius != clamped) {
+            mCornerRadius = clamped;
+            invalidate();
+        }
+    }
 
     @Override
     public void setOnClickListener(OnClickListener l) {
@@ -590,10 +610,26 @@ public class PinchImageView extends androidx.appcompat.widget.AppCompatImageView
             setImageMatrix(getCurrentImageMatrix(matrix));
             MathUtils.matrixGiven(matrix);
         }
-        //对图像做遮罩处理
-        if (mMask != null) {
+        //对图像做遮罩与圆角裁剪处理
+        boolean hasCornerClip = mCornerRadius > 0.01f && isReady();
+        if (mMask != null || hasCornerClip) {
             canvas.save();
-            canvas.clipRect(mMask);
+            if (mMask != null) {
+                canvas.clipRect(mMask);
+            }
+            if (hasCornerClip) {
+                getImageBound(mCornerClipRect);
+                if (!mCornerClipRect.isEmpty()) {
+                    mCornerClipPath.reset();
+                    mCornerClipPath.addRoundRect(
+                            mCornerClipRect,
+                            mCornerRadius,
+                            mCornerRadius,
+                            Path.Direction.CW
+                    );
+                    canvas.clipPath(mCornerClipPath);
+                }
+            }
             super.onDraw(canvas);
             canvas.restore();
         } else {

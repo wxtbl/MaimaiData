@@ -59,7 +59,7 @@ class ThemeColorPreference @JvmOverloads constructor(
             com.google.android.material.R.attr.colorSurfaceContainerHigh
         )
         val selectedStrokeColor = context.getThemeColor(
-            com.google.android.material.R.attr.colorPrimary
+            androidx.appcompat.R.attr.colorPrimary
         )
         val selectedTextColor = context.getThemeColor(
             com.google.android.material.R.attr.colorOnSecondaryContainer

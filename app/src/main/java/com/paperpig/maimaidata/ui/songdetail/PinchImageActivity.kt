@@ -1,12 +1,25 @@
 package com.paperpig.maimaidata.ui.songdetail
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
+import android.transition.ChangeBounds
+import android.transition.ChangeClipBounds
+import android.transition.ChangeImageTransform
+import android.transition.ChangeTransform
+import android.transition.Fade
+import android.transition.Transition
+import android.transition.TransitionSet
+import android.transition.TransitionValues
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,6 +29,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DataSource
@@ -28,6 +42,8 @@ import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.PictureUtils
 import com.paperpig.maimaidata.utils.setDebouncedClickListener
+import com.paperpig.maimaidata.utils.toDp
+import com.paperpig.maimaidata.widgets.PinchImageView
 import kotlinx.coroutines.launch
 
 class PinchImageActivity : AppCompatActivity() {
@@ -59,8 +75,10 @@ class PinchImageActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        window.requestFeature(Window.FEATURE_ACTIVITY_TRANSITIONS)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        setupSharedElementTransitions()
         binding = ActivityPinchImageBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -273,7 +291,84 @@ class PinchImageActivity : AppCompatActivity() {
         return drawable.toBitmap(w, h)
     }
 
+    private fun setupSharedElementTransitions() {
+        val jacketCornerRadiusPx = 16.toDp()
+        window.sharedElementEnterTransition = buildSharedElementTransition(
+            startRadius = jacketCornerRadiusPx,
+            endRadius = 0f
+        )
+        window.sharedElementReturnTransition = buildSharedElementTransition(
+            startRadius = 0f,
+            endRadius = jacketCornerRadiusPx
+        )
+
+        val windowFade = Fade().apply {
+            duration = 220L
+            excludeTarget(android.R.id.statusBarBackground, true)
+            excludeTarget(android.R.id.navigationBarBackground, true)
+        }
+        window.enterTransition = windowFade
+        window.returnTransition = Fade().apply {
+            duration = 200L
+            excludeTarget(android.R.id.statusBarBackground, true)
+            excludeTarget(android.R.id.navigationBarBackground, true)
+        }
+    }
+
+    private fun buildSharedElementTransition(startRadius: Float, endRadius: Float): TransitionSet {
+        return TransitionSet().apply {
+            ordering = TransitionSet.ORDERING_TOGETHER
+            duration = 280L
+            interpolator = FastOutSlowInInterpolator()
+            addTransition(ChangeBounds())
+            addTransition(ChangeTransform())
+            addTransition(ChangeClipBounds())
+            addTransition(ChangeImageTransform())
+            addTransition(PinchCornerRadiusTransition(startRadius, endRadius))
+        }
+    }
+
+    private class PinchCornerRadiusTransition(
+        private val startRadius: Float,
+        private val endRadius: Float
+    ) : Transition() {
+
+        override fun captureStartValues(transitionValues: TransitionValues) {
+            if (transitionValues.view is PinchImageView) {
+                transitionValues.values[PROP_CORNER_RADIUS] = startRadius
+            }
+        }
+
+        override fun captureEndValues(transitionValues: TransitionValues) {
+            if (transitionValues.view is PinchImageView) {
+                transitionValues.values[PROP_CORNER_RADIUS] = endRadius
+            }
+        }
+
+        override fun createAnimator(
+            sceneRoot: ViewGroup,
+            startValues: TransitionValues?,
+            endValues: TransitionValues?
+        ): Animator? {
+            val pinchView = (endValues?.view ?: startValues?.view) as? PinchImageView ?: return null
+            pinchView.cornerRadius = startRadius
+            return ObjectAnimator.ofFloat(pinchView, "cornerRadius", startRadius, endRadius).apply {
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        pinchView.cornerRadius = endRadius
+                    }
+                })
+            }
+        }
+
+        companion object {
+            private const val PROP_CORNER_RADIUS = "maimaidata:pinch:cornerRadius"
+        }
+    }
+
     override fun finishAfterTransition() {
+        binding.topBarContainer.animate().alpha(0f).setDuration(90L).start()
+        binding.coverButtonGroup.animate().alpha(0f).setDuration(90L).start()
         binding.pinchImageView.reset()
         super.finishAfterTransition()
     }

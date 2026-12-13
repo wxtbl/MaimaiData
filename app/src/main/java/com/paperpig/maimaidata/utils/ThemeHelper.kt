@@ -192,7 +192,7 @@ object ThemeHelper {
         return try {
             val wrapped = DynamicColors.wrapContextIfAvailable(context)
             val primary = wrapped.getThemeColor(
-                com.google.android.material.R.attr.colorPrimary,
+                androidx.appcompat.R.attr.colorPrimary,
                 ThemeColorScheme.DYNAMIC.previewPrimary
             )
             val secondary = wrapped.getThemeColor(
