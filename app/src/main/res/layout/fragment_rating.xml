@@ -268,9 +268,11 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:gravity="center"
+                                android:imeOptions="actionDone"
                                 android:importantForAutofill="no"
                                 android:inputType="number"
-                                android:maxLength="5" />
+                                android:maxLength="5"
+                                android:singleLine="true" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.button.MaterialButton
@@ -380,8 +382,10 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center"
+                            android:imeOptions="actionNext"
                             android:importantForAutofill="no"
-                            android:inputType="numberDecimal" />
+                            android:inputType="numberDecimal"
+                            android:singleLine="true" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -398,8 +402,10 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center"
+                            android:imeOptions="actionDone"
                             android:importantForAutofill="no"
-                            android:inputType="numberDecimal" />
+                            android:inputType="numberDecimal"
+                            android:singleLine="true" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.card.MaterialCardView

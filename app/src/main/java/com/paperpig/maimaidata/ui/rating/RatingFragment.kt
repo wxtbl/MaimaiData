@@ -11,11 +11,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.MenuProvider
@@ -126,8 +128,37 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
         }
 
         binding.calculateBtn.setOnClickListener {
+            binding.targetRatingEdit.clearFocus()
             hideKeyboard(view)
             onCalculate(binding.targetRatingEdit.text.toString())
+        }
+
+        binding.targetRatingEdit.setOnEditorActionListener { v, actionId, event ->
+            val isEnterAction = actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_ACTION_NEXT ||
+                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (isEnterAction) {
+                v.clearFocus()
+                hideKeyboard(v)
+                onCalculate(binding.targetRatingEdit.text.toString())
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.inputSongAchievement.setOnEditorActionListener { v, actionId, event ->
+            val isDoneAction = actionId == EditorInfo.IME_ACTION_DONE ||
+                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (isDoneAction) {
+                v.clearFocus()
+                hideKeyboard(v)
+                true
+            } else {
+                false
+            }
         }
 
         binding.inputSongLevel.addTextChangedListener(object : TextWatcher {
