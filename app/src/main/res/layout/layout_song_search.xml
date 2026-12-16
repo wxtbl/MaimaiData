@@ -386,6 +386,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/dx2026" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/version_dx2027_checkbox"
+                style="@style/Widget.MaimaiData.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dx2027" />
         </com.google.android.material.chip.ChipGroup>
 
         <!-- Other / Favorites Section -->

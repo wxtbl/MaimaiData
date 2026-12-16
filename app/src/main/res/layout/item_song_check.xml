@@ -1,29 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="66dp"
-    android:layout_height="66dp"
-    android:layout_margin="2dp">
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/songJacket"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:padding="2.5dp"
         android:scaleType="centerCrop"
+        app:layout_constraintDimensionRatio="1:1"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
         app:shapeAppearanceOverlay="@style/ShapeAppearance.MaimaiData.CornerSmall" />
 
     <ImageView
         android:id="@+id/songType"
-        android:layout_width="36dp"
-        android:layout_height="12dp"
-        android:layout_gravity="top|end"
-        android:layout_margin="2dp" />
+        android:layout_width="38dp"
+        android:layout_height="13dp"
+        android:layout_margin="3dp"
+        android:adjustViewBounds="true"
+        android:scaleType="fitEnd"
+        app:layout_constraintEnd_toEndOf="@id/songJacket"
+        app:layout_constraintTop_toTopOf="@id/songJacket" />
 
     <ImageView
         android:id="@+id/songRecordMark"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
-        android:layout_gravity="center"
-        android:scaleType="center" />
-</FrameLayout>
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:padding="8dp"
+        android:scaleType="centerInside"
+        app:layout_constraintBottom_toBottomOf="@id/songJacket"
+        app:layout_constraintEnd_toEndOf="@id/songJacket"
+        app:layout_constraintStart_toStartOf="@id/songJacket"
+        app:layout_constraintTop_toTopOf="@id/songJacket" />
+</androidx.constraintlayout.widget.ConstraintLayout>

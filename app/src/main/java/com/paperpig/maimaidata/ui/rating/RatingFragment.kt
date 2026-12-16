@@ -11,6 +11,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuInflater
@@ -161,57 +162,19 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
             }
         }
 
-        binding.inputSongLevel.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
-                // 文本变化前
-            }
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                // 文本变化时
-            }
-
+        val singleRatingWatcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                // 文本变化后
-                val songLevel = s.toString()
-                val songAchievementText = binding.inputSongAchievement.text.toString()
-                if (songAchievementText.isNotEmpty() && songAchievementText != "."
-                    && songLevel.isNotEmpty() && songLevel != "."
-                ) {
-                    binding.outputSingleRating.text = ConvertUtils.achievementToRating(
-                        (binding.inputSongLevel.text.toString().toFloat() * 10).toInt(),
-                        (binding.inputSongAchievement.text.toString().toFloat() * 10000).toInt()
-                    ).toString()
-                } else {
-                    binding.outputSingleRating.text = "0"
-                }
+                updateSingleSongRating()
             }
-        })
-
-        binding.inputSongAchievement.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
-                // 文本变化前
-            }
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                // 文本变化时
-            }
-
-            override fun afterTextChanged(s: Editable?) {
-                // 文本变化后
-                val songAchievement = s.toString()
-                val songLevelText = binding.inputSongLevel.text.toString()
-                if (songAchievement.isNotEmpty() && songAchievement != "."
-                    && songLevelText.isNotEmpty() && songLevelText != "."
-                ) {
-                    binding.outputSingleRating.text = ConvertUtils.achievementToRating(
-                        (binding.inputSongLevel.text.toString().toFloat() * 10).toInt(),
-                        (binding.inputSongAchievement.text.toString().toFloat() * 10000).toInt()
-                    ).toString()
-                } else {
-                    binding.outputSingleRating.text = "0"
-                }
-            }
-        })
+        }
+        binding.inputSongLevel.addTextChangedListener(singleRatingWatcher)
+        binding.inputSongAchievement.addTextChangedListener(singleRatingWatcher)
+        binding.singleRatingApChip.setOnCheckedChangeListener { buttonView, _ ->
+            buttonView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            updateSingleSongRating()
+        }
 
         CrawlerCaller.setOnWechatCrawlerListener(this)
         LocalVpnService.addOnStatusChangedListener(this)
@@ -258,6 +221,20 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
             }
 
         })
+    }
+
+    private fun updateSingleSongRating() {
+        val level = binding.inputSongLevel.text?.toString()?.toDoubleOrNull()
+        val achi = binding.inputSongAchievement.text?.toString()?.toDoubleOrNull()
+        if (level != null && achi != null && level > 0.0 && achi > 0.0) {
+            binding.outputSingleRating.text = ConvertUtils.achievementToRating(
+                Math.round(level * 10.0).toInt(),
+                Math.round(achi * 10000.0).toInt(),
+                binding.singleRatingApChip.isChecked
+            ).toString()
+        } else {
+            binding.outputSingleRating.text = "0"
+        }
     }
 
     private fun startProxyServices() {

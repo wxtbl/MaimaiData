@@ -45,13 +45,13 @@
                 android:layout_height="52dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp">
+                android:paddingStart="10dp"
+                android:paddingEnd="6dp">
 
                 <ImageView
                     android:id="@+id/selected_version_image"
-                    android:layout_width="82dp"
-                    android:layout_height="34dp"
+                    android:layout_width="60dp"
+                    android:layout_height="36dp"
                     android:adjustViewBounds="true"
                     android:scaleType="centerInside" />
 
@@ -59,7 +59,7 @@
                     android:id="@+id/selected_version_name"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -68,9 +68,9 @@
                     android:textStyle="bold" />
 
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="4dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginStart="2dp"
                     android:src="@drawable/ic_md3_arrow_drop_down_24"
                     app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
@@ -81,7 +81,9 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="52dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
+            android:paddingHorizontal="12dp"
+            android:maxLines="1"
             android:text="@string/switch_display" />
     </LinearLayout>
 
@@ -91,7 +93,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="16dp"
         android:paddingTop="4dp"
         android:paddingBottom="16dp" />
 </LinearLayout>

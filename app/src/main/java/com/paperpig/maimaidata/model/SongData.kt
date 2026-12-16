@@ -19,6 +19,8 @@ data class SongData(
     var title_kana: String,
     val type: String,
     var alias: List<String>?,
+    val reading: String? = null,
+    val is_latest_update: Boolean = false,
 ) : Parcelable {
     @ColorRes
     fun getBgColor() =

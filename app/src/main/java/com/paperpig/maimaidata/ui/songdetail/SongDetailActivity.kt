@@ -1,16 +1,28 @@
 package com.paperpig.maimaidata.ui.songdetail
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.ActivityOptions
 import android.app.SharedElementCallback
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.Animatable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.media.MediaPlayer
 import android.os.Bundle
+import android.util.Log
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
+import android.view.animation.LinearInterpolator
 import android.widget.ImageView
+import android.widget.PopupWindow
+import android.widget.TextView
+import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -18,6 +30,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
+import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.google.android.material.chip.Chip
@@ -31,22 +44,52 @@ import com.paperpig.maimaidata.repository.AliasRepository
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.utils.Constants
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.TtsManager
 import com.paperpig.maimaidata.utils.getThemeColor
 import com.paperpig.maimaidata.utils.setCopyOnLongClick
 import com.paperpig.maimaidata.utils.setShrinkOnTouch
 import com.paperpig.maimaidata.utils.setupEdgeToEdge
 import com.paperpig.maimaidata.utils.toDp
 import com.paperpig.maimaidata.widgets.Settings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 class SongDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySongDetailBinding
     private lateinit var data: SongWithChartsEntity
     private var isReturningFromCoverPreview = false
-    private val restoreSongTypeRunnable = Runnable {
-        if (!isFinishing && !isDestroyed && ::binding.isInitialized && binding.songType.alpha < 1f) {
-            binding.songType.animate().alpha(1f).setDuration(140L).start()
+    private val restoreCoverOverlaysRunnable = Runnable {
+        if (!isFinishing && !isDestroyed && ::binding.isInitialized) {
+            if (binding.songType.alpha < 1f) {
+                binding.songType.animate().alpha(1f).setDuration(140L).start()
+            }
+            if (binding.ttsPlayButton.alpha < 1f) {
+                binding.ttsPlayButton.animate().alpha(1f).setDuration(140L).start()
+            }
         }
     }
+
+    // 异步准备曲名语音，统一处理解码或播放失败
+    private val mediaPlayer = MediaPlayer().apply {
+        setOnPreparedListener {
+            it.start()
+            updateTtsState(TtsState.PLAYING)
+        }
+        setOnCompletionListener { updateTtsState(TtsState.IDLE) }
+        setOnErrorListener { player, what, extra ->
+            Log.e("TTS", "Audio playback failed: $what, $extra")
+            player.reset()
+            showTtsError()
+            true
+        }
+    }
+    private var ttsJob: Job? = null
+    private var ttsAnimator: ObjectAnimator? = null
+    private var ttsState = TtsState.IDLE
+    private var ttsReadingPopup: PopupWindow? = null
+
+    private enum class TtsState { IDLE, LOADING, PLAYING }
 
     companion object {
         const val EXTRA_DATA_KEY = "data"
@@ -73,9 +116,11 @@ class SongDetailActivity : AppCompatActivity() {
                 super.onSharedElementEnd(sharedElementNames, sharedElements, sharedElementSnapshots)
                 if (isReturningFromCoverPreview) {
                     isReturningFromCoverPreview = false
-                    binding.songType.removeCallbacks(restoreSongTypeRunnable)
+                    binding.songType.removeCallbacks(restoreCoverOverlaysRunnable)
                     binding.songType.animate().cancel()
+                    binding.ttsPlayButton.animate().cancel()
                     binding.songType.animate().alpha(1f).setDuration(140L).start()
+                    binding.ttsPlayButton.animate().alpha(1f).setDuration(140L).start()
                 }
             }
         })
@@ -150,6 +195,15 @@ class SongDetailActivity : AppCompatActivity() {
             setVersionImage(songAddVersion, songData.version)
             setCnVersionImage(songAddCnVersion, songData.from)
 
+            // 曲名朗读按钮：优先使用数据源精校的 reading 读音，空白时回退到标题
+            ttsPlayButton.setOnClickListener {
+                if (ttsState == TtsState.IDLE) {
+                    playTTS(songData.reading.ifBlank { songData.title })
+                } else {
+                    stopTts()
+                }
+            }
+
             // Favorite toggle button (MD3 IconButton)
             fun updateFavoriteUi(isFavor: Boolean) {
                 favButton.setIconResource(
@@ -211,10 +265,13 @@ class SongDetailActivity : AppCompatActivity() {
 
             // Full-screen jacket preview
             songJacket.setOnClickListener {
+                dismissTtsReadingPopup()
                 isReturningFromCoverPreview = false
-                binding.songType.removeCallbacks(restoreSongTypeRunnable)
+                binding.songType.removeCallbacks(restoreCoverOverlaysRunnable)
                 binding.songType.animate().cancel()
+                binding.ttsPlayButton.animate().cancel()
                 binding.songType.alpha = 0f
+                binding.ttsPlayButton.alpha = 0f
 
                 val options: ActivityOptions = ActivityOptions
                     .makeSceneTransitionAnimation(
@@ -280,27 +337,145 @@ class SongDetailActivity : AppCompatActivity() {
         super.onActivityReenter(resultCode, data)
         isReturningFromCoverPreview = true
         if (::binding.isInitialized) {
-            binding.songType.removeCallbacks(restoreSongTypeRunnable)
+            binding.songType.removeCallbacks(restoreCoverOverlaysRunnable)
             binding.songType.animate().cancel()
+            binding.ttsPlayButton.animate().cancel()
             binding.songType.alpha = 0f
+            binding.ttsPlayButton.alpha = 0f
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (::binding.isInitialized && binding.songType.alpha < 1f) {
-            binding.songType.removeCallbacks(restoreSongTypeRunnable)
+        if (::binding.isInitialized && (binding.songType.alpha < 1f || binding.ttsPlayButton.alpha < 1f)) {
+            binding.songType.removeCallbacks(restoreCoverOverlaysRunnable)
             if (isReturningFromCoverPreview) {
-                binding.songType.postDelayed(restoreSongTypeRunnable, 360L)
+                binding.songType.postDelayed(restoreCoverOverlaysRunnable, 360L)
             } else {
                 binding.songType.animate().alpha(1f).setDuration(120L).start()
+                binding.ttsPlayButton.animate().alpha(1f).setDuration(120L).start()
             }
         }
     }
 
-    override fun onDestroy() {
+    private fun playTTS(content: String) {
+        if (content.isBlank()) return
+        showTtsReadingPopup(content)
+        ttsJob?.cancel()
+        mediaPlayer.reset()
+        updateTtsState(TtsState.LOADING)
+        ttsJob = lifecycleScope.launch {
+            try {
+                val transTTSFilePath = TtsManager.transTTS(content)
+                mediaPlayer.setDataSource(transTTSFilePath)
+                mediaPlayer.prepareAsync()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("TTS", "Failed to play song title", e)
+                mediaPlayer.reset()
+                showTtsError()
+            }
+        }
+    }
+
+    private fun showTtsError() {
+        updateTtsState(TtsState.IDLE)
+        Toast.makeText(this, R.string.tts_play_failed, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun updateTtsState(state: TtsState) {
+        ttsState = state
+        ttsAnimator?.cancel()
+        ttsAnimator = null
+        (binding.ttsPlayButton.drawable as? Animatable)?.stop()
+        binding.ttsPlayButton.apply {
+            val icon = when (state) {
+                TtsState.IDLE -> R.drawable.mmd_ic_tts_play
+                TtsState.LOADING -> R.drawable.mmd_ic_tts_loading
+                TtsState.PLAYING -> R.drawable.mmd_ic_tts_playing
+            }
+            setImageResource(icon)
+            contentDescription = getString(
+                when (state) {
+                    TtsState.IDLE -> R.string.play_title
+                    TtsState.LOADING -> R.string.tts_loading
+                    TtsState.PLAYING -> R.string.tts_stop
+                }
+            )
+            ttsAnimator = when (state) {
+                TtsState.IDLE -> null
+                TtsState.LOADING -> ObjectAnimator.ofInt(drawable, "level", 0, 10000).apply {
+                    duration = 1000
+                    interpolator = LinearInterpolator()
+                    repeatCount = ValueAnimator.INFINITE
+                }
+                TtsState.PLAYING -> null
+            }
+            ttsAnimator?.start()
+            (drawable as? Animatable)?.start()
+        }
+    }
+
+    private fun showTtsReadingPopup(content: String) {
+        dismissTtsReadingPopup()
+        val popupView = layoutInflater.inflate(R.layout.popup_tts_reading, null) as TextView
+        popupView.text = getString(R.string.tts_reading_content, content)
+        popupView.setCopyOnLongClick(content)
+
+        val popup = PopupWindow(
+            popupView,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            false
+        ).apply {
+            isOutsideTouchable = true
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            elevation = 6.toDp()
+            setOnDismissListener {
+                if (ttsReadingPopup === this) {
+                    ttsReadingPopup = null
+                }
+            }
+        }
+        popupView.setOnClickListener { popup.dismiss() }
+        ttsReadingPopup = popup
+
+        binding.songJacket.post {
+            if (!isFinishing && !isDestroyed && binding.songJacket.isAttachedToWindow && ttsReadingPopup === popup) {
+                popup.showAsDropDown(binding.songJacket, 0, 6.toDp().toInt())
+            }
+        }
+    }
+
+    private fun dismissTtsReadingPopup() {
+        ttsReadingPopup?.dismiss()
+        ttsReadingPopup = null
+    }
+
+    private fun stopTts() {
+        ttsJob?.cancel()
+        mediaPlayer.reset()
+        dismissTtsReadingPopup()
         if (::binding.isInitialized) {
-            binding.songType.removeCallbacks(restoreSongTypeRunnable)
+            updateTtsState(TtsState.IDLE)
+        } else {
+            ttsState = TtsState.IDLE
+        }
+    }
+
+    override fun onStop() {
+        stopTts()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        dismissTtsReadingPopup()
+        ttsAnimator?.cancel()
+        ttsJob?.cancel()
+        mediaPlayer.release()
+        if (::binding.isInitialized) {
+            binding.songType.removeCallbacks(restoreCoverOverlaysRunnable)
         }
         super.onDestroy()
     }
@@ -342,6 +517,8 @@ class SongDetailActivity : AppCompatActivity() {
                 startsWith("250") -> versionDrawable = R.drawable.maimaidx_prism
                 startsWith("255") -> versionDrawable = R.drawable.maimaidx_prism_plus
                 startsWith("260") -> versionDrawable = R.drawable.maimaidx_circle
+                startsWith("265") -> versionDrawable = R.drawable.maimaidx_circle_plus
+                startsWith("270") -> versionDrawable = R.drawable.maimaidx_magical
             }
         }
         Glide.with(view.context)
@@ -361,6 +538,7 @@ class SongDetailActivity : AppCompatActivity() {
                 equals("舞萌DX 2024") -> versionDrawable = R.drawable.maimaidx_2024
                 equals("舞萌DX 2025") -> versionDrawable = R.drawable.maimaidx_2025
                 equals("舞萌DX 2026") -> versionDrawable = R.drawable.maimaidx_2026
+                equals("舞萌DX 2027") -> versionDrawable = R.drawable.maimaidx_2027
             }
         }
         Glide.with(view.context)

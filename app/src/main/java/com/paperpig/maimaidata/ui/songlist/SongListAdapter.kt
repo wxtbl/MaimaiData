@@ -35,11 +35,13 @@ class SongListAdapter : RecyclerView.Adapter<ViewHolder>() {
 
     inner class NormalViewHolder(binding: ItemNormalSongBinding) :
         ViewHolder(binding.root) {
+        val cardContainer: View = binding.cardContainer
         val genreIndicator: View = binding.genreIndicator
         val songJacket: ImageView = binding.songJacket
         val songTitle: TextView = binding.songTitle
         val songArtist: TextView = binding.songArtist
         val songGenre: TextView = binding.songGenre
+        val songNewBadge: TextView = binding.songNewBadge
         val difficultyBasic: TextView = binding.levelBasic
         val difficultyAdvanced: TextView = binding.levelAdvanced
         val difficultyExpert: TextView = binding.levelExpert
@@ -50,11 +52,13 @@ class SongListAdapter : RecyclerView.Adapter<ViewHolder>() {
 
     inner class UtageViewHolder(binding: ItemUtageSongBinding) :
         ViewHolder(binding.root) {
+        val cardContainer: View = binding.cardContainer
         val genreIndicator: View = binding.genreIndicator
         val songJacket: ImageView = binding.songJacket
         val songTitle: TextView = binding.songTitle
         val songArtist: TextView = binding.songArtist
         val songGenre: TextView = binding.songGenre
+        val songNewBadge: TextView = binding.songNewBadge
         val songUtageKanji: TextView = binding.songUtageKanji
         val songLevelUtage: TextView = binding.songLevelUtage
         val songComment: TextView = binding.songComment
@@ -99,10 +103,15 @@ class SongListAdapter : RecyclerView.Adapter<ViewHolder>() {
         val context = holder.itemView.context
         val genreColor = ContextCompat.getColor(context, songData.bgColor)
 
-        holder.itemView.setOnClickListener {
+        val clickTarget = when (holder) {
+            is NormalViewHolder -> holder.cardContainer
+            is UtageViewHolder -> holder.cardContainer
+            else -> holder.itemView
+        }
+        clickTarget.setOnClickListener {
             SongDetailActivity.actionStart(context, list[position])
         }
-        holder.itemView.setOnLongClickListener {
+        clickTarget.setOnLongClickListener {
             val mClipData = ClipData.newPlainText("copyText", songData.title)
             (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(
                 mClipData
@@ -115,6 +124,8 @@ class SongListAdapter : RecyclerView.Adapter<ViewHolder>() {
             holder.genreIndicator.setBackgroundColor(genreColor)
             holder.songGenre.text = songData.genre
             applyGenreBadgeStyle(holder.songGenre, genreColor)
+            holder.songNewBadge.visibility =
+                if (songData.isLatestUpdate) View.VISIBLE else View.GONE
 
             Glide.with(context)
                 .load(MaimaiDataClient.IMAGE_BASE_URL + songData.imageUrl)
@@ -145,6 +156,8 @@ class SongListAdapter : RecyclerView.Adapter<ViewHolder>() {
             holder.genreIndicator.setBackgroundColor(genreColor)
             holder.songGenre.text = songData.genre
             applyGenreBadgeStyle(holder.songGenre, genreColor)
+            holder.songNewBadge.visibility =
+                if (songData.isLatestUpdate) View.VISIBLE else View.GONE
 
             Glide.with(context)
                 .load(MaimaiDataClient.IMAGE_BASE_URL + songData.imageUrl)

@@ -2,9 +2,10 @@ package com.paperpig.maimaidata.utils
 
 object ConvertUtils {
     /**
-     * 通过定数和达成率计算单曲rating
+     * 通过定数、达成率及 AP 状态计算单曲 Rating
+     * CiRCLE 规则：AP / AP+ 在原 Rating 基础上额外 +1 分
      */
-    fun achievementToRating(level: Int, achi: Int): Int {
+    fun achievementToRating(level: Int, achi: Int, isAp: Boolean = false): Int {
         val multiplier = when (achi) {
             in 1005000..Int.MAX_VALUE -> 22.4
             1004999 -> 22.2
@@ -30,6 +31,7 @@ object ConvertUtils {
             in 100000..199999 -> 1.6
             else -> 0.0
         }
-        return (achi.coerceAtMost(1005000) * level * multiplier / 10000000).toInt()
+        val baseRating = (achi.coerceAtMost(1005000) * level * multiplier / 10000000).toInt()
+        return if (isAp && level > 0 && achi > 0) baseRating + 1 else baseRating
     }
 }

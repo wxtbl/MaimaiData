@@ -2,7 +2,9 @@ package com.paperpig.maimaidata.ui.maimaidxprober
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -14,20 +16,29 @@ import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityProberBinding
+import com.paperpig.maimaidata.databinding.DialogBest50ExportBinding
 import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.network.MaimaiDataRequests
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.repository.SongWithChartRepository
+import com.paperpig.maimaidata.ui.songdetail.PinchImageActivity
 import com.paperpig.maimaidata.utils.ConvertUtils
 import com.paperpig.maimaidata.utils.CreateBest50
 import com.paperpig.maimaidata.utils.JsonConvertToDb
 import com.paperpig.maimaidata.utils.PermissionHelper
+import com.paperpig.maimaidata.utils.PictureUtils
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.utils.setupEdgeToEdge
 import com.paperpig.maimaidata.widgets.Settings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class ProberActivity : AppCompatActivity() {
     private lateinit var binding: ActivityProberBinding
@@ -37,6 +48,7 @@ class ProberActivity : AppCompatActivity() {
     private var oldRating = listOf<RecordEntity>()
     private var newRating = listOf<RecordEntity>()
     private var dataList = listOf<SongWithChartsEntity>()
+    private var imageExportJob: Job? = null
 
     private lateinit var permissionHelper: PermissionHelper
 
@@ -166,17 +178,25 @@ class ProberActivity : AppCompatActivity() {
                 }
 
                 binding.oldVersionRdoBtn.text = String.format(
-                    getString(R.string.old_version_35), oldRating.sumOf {
+                    getString(R.string.old_version_35),
+                    oldRating.sumOf {
                         ConvertUtils.achievementToRating(
-                            (it.ds * 10).toInt(), (it.achievements * 10000).toInt()
+                            Math.round(it.ds * 10).toInt(),
+                            Math.round(it.achievements * 10000).toInt(),
+                            it.isAp()
                         )
-                    })
+                    }
+                )
                 binding.newVersionRdoBtn.text = String.format(
-                    getString(R.string.new_version_15), newRating.sumOf {
+                    getString(R.string.new_version_15),
+                    newRating.sumOf {
                         ConvertUtils.achievementToRating(
-                            (it.ds * 10).toInt(), (it.achievements * 10000).toInt()
+                            Math.round(it.ds * 10).toInt(),
+                            Math.round(it.achievements * 10000).toInt(),
+                            it.isAp()
                         )
-                    })
+                    }
+                )
             }
         }, { error ->
             binding.loading.visibility = View.GONE
@@ -196,32 +216,96 @@ class ProberActivity : AppCompatActivity() {
         when (item.itemId) {
             android.R.id.home -> finish()
 
-            R.id.menu_share -> permissionHelper.registerLauncher(requestPermissionLauncher)
-                .checkStoragePermission(object : PermissionHelper.PermissionCallback {
-                    override fun onAllGranted() {
-                        createImage()
-                    }
+            // 查看只需要应用缓存，直接生成 B50 图片并打开大图预览
+            R.id.menu_view_image -> createImage(preview = true)
 
-                    override fun onDenied(deniedPermissions: List<String>) {
-                        Toast.makeText(
-                            this@ProberActivity,
-                            getString(R.string.storage_permission_denied),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                })
+            R.id.menu_share -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    createImage(preview = false)
+                } else {
+                    permissionHelper.registerLauncher(requestPermissionLauncher)
+                        .checkStoragePermission(object : PermissionHelper.PermissionCallback {
+                            override fun onAllGranted() {
+                                createImage(preview = false)
+                            }
+
+                            override fun onDenied(deniedPermissions: List<String>) {
+                                Toast.makeText(
+                                    this@ProberActivity,
+                                    getString(R.string.storage_permission_denied),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        })
+                }
+            }
         }
 
         return true
     }
 
-    private fun createImage() {
-        lifecycleScope.launch {
-            binding.loading.visibility = View.VISIBLE
-            CreateBest50.createSongInfo(
-                this@ProberActivity, dataList, oldRating, newRating
-            )
-            binding.loading.visibility = View.GONE
+    /** 共用绘制进度弹窗，生成后按工具栏入口打开大图预览或直接保存到相册。 */
+    private fun createImage(preview: Boolean) {
+        if (imageExportJob?.isActive == true) return
+        val old = oldRating
+        val current = newRating
+        val songs = dataList
+        val total = old.size + current.size
+        if (total == 0) {
+            Toast.makeText(this, R.string.best50_export_no_records, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        imageExportJob = lifecycleScope.launch {
+            val progress = DialogBest50ExportBinding.inflate(layoutInflater)
+            if (preview) progress.exportTitle.setText(R.string.best50_preview_title)
+            progress.exportProgress.max = total
+            progress.exportCount.text = getString(R.string.best50_export_count, 0, total)
+            val exportJob = coroutineContext.job
+            val dialog = MaterialAlertDialogBuilder(this@ProberActivity)
+                .setView(progress.root)
+                .setOnCancelListener { exportJob.cancel() }
+                .create()
+            dialog.setCanceledOnTouchOutside(false)
+            dialog.show()
+
+            try {
+                val bitmap = CreateBest50.createBest50Bitmap(
+                    this@ProberActivity, songs, old, current
+                ) { rendered ->
+                    runOnUiThread {
+                        if (dialog.isShowing) {
+                            progress.exportProgress.setProgressCompat(rendered, true)
+                            progress.exportCount.text =
+                                getString(R.string.best50_export_count, rendered, total)
+                        }
+                    }
+                }
+                dialog.setCancelable(false)
+                val time = SimpleDateFormat("yyyyMMddHHmmss", Locale.CHINA).format(Date())
+                val fileName = "best50_${time}"
+                if (preview) {
+                    progress.exportStatus.setText(R.string.best50_preview_preparing)
+                    val file = PictureUtils.saveCacheBitmap(
+                        this@ProberActivity, bitmap, "${fileName}_"
+                    ) ?: error("Could not cache B50 preview")
+                    PinchImageActivity.openPreview(this@ProberActivity, file, fileName)
+                } else {
+                    progress.exportStatus.setText(R.string.best50_export_saving)
+                    PictureUtils.savePicture(
+                        this@ProberActivity, bitmap, PictureUtils.imagePath, fileName
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e("ProberActivity", "B50 export failed", error)
+                Toast.makeText(
+                    this@ProberActivity, R.string.image_generation_error, Toast.LENGTH_SHORT
+                ).show()
+            } finally {
+                dialog.dismiss()
+            }
         }
     }
 }

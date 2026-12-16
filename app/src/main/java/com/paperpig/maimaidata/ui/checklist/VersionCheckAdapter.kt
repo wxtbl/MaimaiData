@@ -1,47 +1,50 @@
 package com.paperpig.maimaidata.ui.checklist
 
 import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Color
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.ImageView
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ItemCheckHeaderBinding
+import com.paperpig.maimaidata.databinding.ItemCheckMetricBinding
 import com.paperpig.maimaidata.databinding.ItemLevelHeaderBinding
 import com.paperpig.maimaidata.databinding.ItemSongCheckBinding
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
-import com.bumptech.glide.Glide
+import com.paperpig.maimaidata.model.DifficultyType
+import com.paperpig.maimaidata.model.Version
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.ui.songdetail.SongDetailActivity
-import com.paperpig.maimaidata.utils.toDp
 
-class VersionCheckAdapter(
-    val context: Context
-) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    //0为显示完成率标识，1为显示FC/AP标识，2为显示FDX标识
-    private var displayMode = 0
+class VersionCheckAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    var displayMode = CheckDisplayMode.RANK
+        private set
 
-    //歌曲信息列表
+    // 歌曲信息列表
     private var dataList: List<SongWithChartsEntity> = listOf()
 
-    //个人记录列表
+    // 个人记录列表
     private var recordList: List<RecordEntity> = listOf()
 
-    //指定版本
-    private var versionSelect: String? = null
+    // 指定版本
+    private var versionSelect: Version? = null
 
     private var groupData: Map<String, List<SongWithChartsEntity>> = mapOf()
 
     private fun getFormatData(): Map<String, List<SongWithChartsEntity>> {
-        return dataList.filter { it.songData.from == versionSelect }
-            .sortedByDescending { it.charts[3].ds }.groupBy { it.charts[3].level }
+        // 宴会场等无 MASTER 的曲目不计入版本进度
+        return dataList.filter {
+            it.songData.from == versionSelect?.versionName &&
+                it.charts.getOrNull(3)?.difficultyType == DifficultyType.MASTER
+        }
+            .sortedByDescending { it.charts[3].ds }
+            .groupBy { it.charts[3].level }
     }
-
 
     companion object {
         const val TYPE_HEADER = 0
@@ -49,13 +52,8 @@ class VersionCheckAdapter(
         const val TYPE_NORMAL = 2
     }
 
-    inner class HeaderViewHolder(binding: ItemCheckHeaderBinding) :
-        RecyclerView.ViewHolder(binding.root) {
-        val tripleSCount = binding.tripleSCount
-        val fcCount = binding.fcCount
-        val apCount = binding.apCount
-        val fsdCount = binding.fsdCount
-    }
+    inner class HeaderViewHolder(val binding: ItemCheckHeaderBinding) :
+        RecyclerView.ViewHolder(binding.root)
 
     inner class LevelHolder(binding: ItemLevelHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
@@ -72,10 +70,11 @@ class VersionCheckAdapter(
         return when (viewType) {
             TYPE_HEADER -> HeaderViewHolder(
                 ItemCheckHeaderBinding.inflate(
-                    LayoutInflater.from(
-                        context
-                    ), parent, false
-                )
+                    LayoutInflater.from(parent.context), parent, false
+                ).apply {
+                    progressTitle.setText(R.string.version_check_plates)
+                    progressScope.setText(R.string.version_check_master_scope)
+                }
             )
 
             TYPE_LEVEL -> LevelHolder(
@@ -94,43 +93,14 @@ class VersionCheckAdapter(
         }
     }
 
-
     @SuppressLint("SetTextI18n")
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         if (holder is HeaderViewHolder) {
-            val format = context.getString(R.string.name_plate_achieved)
-
-            val groupFlatten = groupData.values.flatten()
-            val groupSize = groupData.values.sumOf { it.size }
-
-            holder.tripleSCount.text = String.format(
-                format, recordList.count {
-                    it.achievements >= 100 && groupFlatten.any { data -> data.songData.id == it.songId }
-                }, groupSize
-            )
-
-            holder.fcCount.text = String.format(
-                format, recordList.count {
-                    it.fc.isNotEmpty() && groupFlatten.any { data -> data.songData.id == it.songId }
-                }, groupSize
-            )
-
-            holder.apCount.text = String.format(
-                format, recordList.count {
-                    (it.fc == "ap" || it.fc == "app") && groupFlatten.any { data -> data.songData.id == it.songId }
-                }, groupSize
-            )
-
-            holder.fsdCount.text = String.format(
-                format, recordList.count {
-                    (it.fs == "fsd" || it.fs == "fsdp") && groupFlatten.any { data -> data.songData.id == it.songId }
-                }, groupSize
-            )
+            bindHeader(holder.binding)
         }
         if (holder is LevelHolder) {
             val data = getSongAt(position)
             holder.levelTitle.text = "Level " + data.charts[3].level
-
         }
         if (holder is ViewHolder) {
             val data = getSongAt(position)
@@ -147,53 +117,91 @@ class VersionCheckAdapter(
                     .load(MaimaiDataClient.IMAGE_BASE_URL + data.songData.imageUrl)
                     .into(this)
             }
-
-
-            recordList.find { it.songId == data.songData.id }
-                ?.let { record ->
-                    holder.songJacket.colorFilter =
-                        PorterDuffColorFilter(
-                            Color.argb(128, 128, 128, 128),
-                            PorterDuff.Mode.SRC_ATOP
-                        )
-                    when (displayMode) {
-                        0 -> {
-                            Glide.with(holder.itemView.context).load(record.getRankIcon())
-                                .fitCenter()
-                                .override(
-                                    50.toDp().toInt(),
-                                    22.toDp().toInt()
-                                )
-                                .into(holder.songRecordMark)
-                        }
-
-                        1 -> {
-                            Glide.with(holder.itemView.context).load(record.getFcIcon())
-                                .override(
-                                    30.toDp().toInt(),
-                                    30.toDp().toInt()
-                                )
-                                .into(holder.songRecordMark)
-                        }
-
-                        2 -> {
-                            Glide.with(holder.itemView.context).load(record.getFsIcon())
-                                .override(
-                                    30.toDp().toInt(),
-                                    30.toDp().toInt()
-                                )
-                                .into(holder.songRecordMark)
-                        }
-
-                        else -> {}
-                    }
-                } ?: run {
-                holder.songJacket.colorFilter = null
-                holder.songRecordMark.setImageDrawable(null)
-            }
+            bindRecordMark(holder, data.songData.id)
         }
     }
 
+    /** 切换模式时只更新可见标记，避免重绑曲绘和标题。 */
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
+        if (payloads.isNotEmpty() && payloads.all { it == PAYLOAD_RECORD_MARK }) {
+            if (holder is ViewHolder) {
+                bindRecordMark(holder, getSongAt(position).songData.id)
+            }
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
+        }
+    }
+
+    private fun bindRecordMark(holder: ViewHolder, songId: Int) {
+        val record = recordList.find { it.songId == songId }
+        displayMode.bindRecordMark(holder.songJacket, holder.songRecordMark, record)
+    }
+
+    /** 同一个版本的四项进度共用 MASTER 曲目范围。 */
+    private fun bindHeader(binding: ItemCheckHeaderBinding) {
+        val songIds = groupData.values.flatten().map { it.songData.id }.toSet()
+        val records = recordList.filter { it.songId in songIds }
+        val total = songIds.size
+
+        // 附注只用于尚未核实国服获取状态的预览牌面
+        binding.plateAvailability.isVisible = versionSelect?.plateReleaseConfirmed == false
+
+        bindMetric(
+            binding.sssMetric, R.string.version_check_target_sss, "sss", "将",
+            records.count { it.achievements >= 100 }, total
+        )
+        bindMetric(
+            binding.fcMetric, R.string.version_check_target_fc, "fc", "極",
+            records.count { it.fc.isNotEmpty() }, total
+        )
+        bindMetric(
+            binding.apMetric, R.string.version_check_target_ap, "ap", "神",
+            records.count { it.isAp() }, total
+        )
+        bindMetric(
+            binding.fdxMetric, R.string.version_check_target_fdx, "fsd", "舞舞",
+            records.count { it.fs == "fsd" || it.fs == "fsdp" }, total
+        )
+    }
+
+    /** 在同一统计项下展示该目标对应的所有版本牌。 */
+    private fun bindMetric(
+        binding: ItemCheckMetricBinding,
+        @StringRes target: Int,
+        assetType: String,
+        suffix: String,
+        count: Int,
+        total: Int
+    ) {
+        binding.bindProgress(target, count, total)
+
+        // 真代的 SSS 卡片仍显示进度，无需为缺失的将牌加载素材
+        val isSss = target == R.string.version_check_target_sss
+        val plates = versionSelect?.plates.orEmpty()
+            .filter { !isSss || it.hasSss }
+            .map { "${it.assetVersion}_$assetType" to (it.prefix + suffix) }
+        bindPlate(binding.primaryPlate, plates.getOrNull(0))
+        bindPlate(binding.secondaryPlate, plates.getOrNull(1))
+        binding.noPlate.isVisible =
+            versionSelect?.plates?.isNotEmpty() == true && plates.isEmpty() && isSss
+    }
+
+    /** 使用随包牌面，并在版本切换时清除已隐藏的图片。 */
+    private fun bindPlate(view: ImageView, plate: Pair<String, String>?) {
+        val glide = Glide.with(view)
+        view.isVisible = plate != null
+        view.contentDescription = plate?.second
+        if (plate == null) {
+            glide.clear(view)
+        } else {
+            glide.load("file:///android_asset/version_plates/mmd_version_plate_${plate.first}.webp")
+                .into(view)
+        }
+    }
 
     override fun getItemCount(): Int {
         return groupData.size + groupData.values.sumOf { it.size } + 1
@@ -214,9 +222,13 @@ class VersionCheckAdapter(
         throw IllegalArgumentException()
     }
 
-    fun updateDisplay() {
-        displayMode = (displayMode + 1) % 3
-        notifyDataSetChanged()
+    /** 保留列表位置，仅通知曲目区域刷新标记。 */
+    fun updateDisplay(mode: CheckDisplayMode) {
+        if (displayMode == mode) return
+        displayMode = mode
+        if (itemCount > 1) {
+            notifyItemRangeChanged(1, itemCount - 1, PAYLOAD_RECORD_MARK)
+        }
     }
 
     fun setData(
@@ -226,17 +238,14 @@ class VersionCheckAdapter(
         dataList = newSongData
         recordList = newRecordList
         groupData = getFormatData()
+        notifyDataSetChanged()
     }
 
-    fun updateData(
-        version: String
-    ) {
+    fun updateData(version: Version) {
         versionSelect = version
         groupData = getFormatData()
         notifyDataSetChanged()
-
     }
-
 
     private fun getSongAt(position: Int): SongWithChartsEntity {
         var count = 0
@@ -251,5 +260,4 @@ class VersionCheckAdapter(
         }
         throw IllegalArgumentException()
     }
-
 }

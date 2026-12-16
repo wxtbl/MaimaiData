@@ -35,20 +35,15 @@ class PermissionHelper private constructor(private val activity: Activity) {
 
     fun checkStoragePermission(callback: PermissionCallback) {
         permissionCallback = callback
-        val permissionsStorage =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                // Android 13+ 请求细粒度权限
-                arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                // Android 10-12 请求旧权限
-                arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-            } else {
-                // Android 10以下权限请求
-                arrayOf(
-                    Manifest.permission.READ_EXTERNAL_STORAGE,
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE
-                )
-            }
+        // Android 10+ 通过 MediaStore 写入相册无需存储权限
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            permissionCallback.onAllGranted()
+            return
+        }
+        val permissionsStorage = arrayOf(
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE
+        )
 
         if (!permissionsStorage.all { permission ->
                 ActivityCompat.checkSelfPermission(

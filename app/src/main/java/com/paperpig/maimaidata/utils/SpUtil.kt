@@ -41,9 +41,11 @@ object SpUtil {
     private const val KEY_DIVING_FISH_NICKNAME = "diving_fish_nickname"
 
     private const val KEY_VERSION = "db_version"
+    private const val KEY_DATA_SOURCE_CHANNEL = "db_source_channel"
     private const val KEY_LAST_UPDATE_TIME = "chart_stats_db_last_update_time"
 
     private const val KEY_SEARCH_HISTORY = "search_history"
+    private const val KEY_PRIORITIZE_NEW_SONGS = "prioritize_new_songs"
 
     fun init(appContext: Application) {
         application = appContext
@@ -131,12 +133,25 @@ object SpUtil {
             .keys.toList()
     }
 
+    fun isPrioritizeNewSongs(): Boolean =
+        songInfoPrefs.getBoolean(KEY_PRIORITIZE_NEW_SONGS, false)
+
+    fun setPrioritizeNewSongs(prioritize: Boolean) {
+        songInfoPrefs.edit { putBoolean(KEY_PRIORITIZE_NEW_SONGS, prioritize) }
+    }
+
     // ================= VERSION INFO =================
 
     fun getDataVersion(): String = versionPrefs.getString(KEY_VERSION, "0") ?: "0"
 
     fun setDataVersion(version: String) {
         versionPrefs.edit { putString(KEY_VERSION, version) }
+    }
+
+    fun getDataSourceChannel(): Int = versionPrefs.getInt(KEY_DATA_SOURCE_CHANNEL, 4)
+
+    fun setDataSourceChannel(channel: Int) {
+        versionPrefs.edit { putInt(KEY_DATA_SOURCE_CHANNEL, channel) }
     }
 
     fun saveLastUpdateChartStats(time: Long) {

@@ -4,10 +4,6 @@ import android.os.Bundle
 import android.view.MenuItem
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.MediatorLiveData
-import androidx.core.view.isVisible
-import com.google.android.flexbox.FlexDirection
-import com.google.android.flexbox.FlexboxLayoutManager
-import com.google.android.flexbox.JustifyContent
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityLevelCheckBinding
 import com.paperpig.maimaidata.db.AppDataBase
@@ -18,8 +14,11 @@ import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.utils.setupEdgeToEdge
 
+private const val STATE_LEVEL_DISPLAY_MODE = "level_song_display_mode"
+
 class LevelCheckActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLevelCheckBinding
+    private val levelCheckAdapter = LevelCheckAdapter()
     private var searchLevelString = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +41,15 @@ class LevelCheckActivity : AppCompatActivity() {
 
         getData()
         initView()
+        binding.switchBtn.setupCheckDisplay(
+            savedInstanceState?.getString(STATE_LEVEL_DISPLAY_MODE),
+            levelCheckAdapter::updateDisplay
+        )
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_LEVEL_DISPLAY_MODE, levelCheckAdapter.displayMode.name)
     }
 
     private fun getData() {
@@ -69,7 +77,7 @@ class LevelCheckActivity : AppCompatActivity() {
                 }
             }
             observe(this@LevelCheckActivity) { (songs, records) ->
-                (binding.levelCheckRecycler.adapter as LevelCheckAdapter).apply {
+                levelCheckAdapter.apply {
                     setData(songs, records)
                     updateData(searchLevelString)
                 }
@@ -100,7 +108,7 @@ class LevelCheckActivity : AppCompatActivity() {
                 refreshText(index)
                 binding.levelText.text =
                     context.getString(R.string.search_level_string, searchLevelString)
-                (binding.levelCheckRecycler.adapter as LevelCheckAdapter).updateData(
+                levelCheckAdapter.updateData(
                     searchLevelString
                 )
                 SpUtil.saveLastQueryLevel(binding.levelSlider.value)
@@ -115,21 +123,15 @@ class LevelCheckActivity : AppCompatActivity() {
             }
         }
 
-        //设置RecyclerView适配器
-        binding.levelCheckRecycler.apply {
-            layoutManager = FlexboxLayoutManager(context).apply {
-                flexDirection = FlexDirection.ROW
-                justifyContent = JustifyContent.FLEX_START // 设置主轴上的对齐方式为起始位置
-            }
-            adapter = LevelCheckAdapter(context)
-        }
+        // 设置 4 列自适应铺满网格
+        binding.levelCheckRecycler.setupCheckSongGrid(
+            levelCheckAdapter,
+            LevelCheckAdapter.TYPE_NORMAL,
+            spanCount = 4
+        )
 
         binding.levelSlider.value = SpUtil.getLastQueryLevel()
         refreshText(binding.levelSlider.value.toInt())
-
-        binding.switchBtn.setOnClickListener {
-            (binding.levelCheckRecycler.adapter as LevelCheckAdapter).updateDisplay()
-        }
 
         binding.btnLeft.setOnClickListener {
             if (binding.levelSlider.value.toInt() == 0){

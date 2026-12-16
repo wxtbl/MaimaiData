@@ -1,11 +1,14 @@
 package com.paperpig.maimaidata.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.AutoMigrationSpec
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import com.paperpig.maimaidata.BuildConfig
 import com.paperpig.maimaidata.db.AppDataBase.Companion.DATABASE_VERSION
 import com.paperpig.maimaidata.db.dao.AliasDao
@@ -24,7 +27,10 @@ import com.paperpig.maimaidata.utils.SpUtil
 
 @Database(
     entities = [SongDataEntity::class, ChartEntity::class, AliasEntity::class, RecordEntity::class, ChartStatsEntity::class],
-    version = DATABASE_VERSION
+    version = DATABASE_VERSION,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2, spec = AppDataBase.ReadingMigration::class)
+    ]
 )
 @TypeConverters(ListIntConverter::class)
 abstract class AppDataBase : RoomDatabase() {
@@ -35,14 +41,19 @@ abstract class AppDataBase : RoomDatabase() {
     abstract fun recordDao(): RecordDao
     abstract fun chartStatsDao(): ChartStatsDao
 
+    /** 自动迁移新增 reading / is_latest_update 列后，为已有曲目回填读音为标题。 */
+    class ReadingMigration : AutoMigrationSpec {
+        override fun onPostMigrate(connection: SQLiteConnection) {
+            connection.execSQL("UPDATE song_data SET reading = title")
+        }
+    }
 
     companion object {
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
         const val DATABASE_NAME = "maimaidata_db"
 
         @Volatile
         private lateinit var instance: AppDataBase
-
 
         fun getInstance(): AppDataBase {
             if (!::instance.isInitialized) {
@@ -61,12 +72,11 @@ abstract class AppDataBase : RoomDatabase() {
                 .addCallback(object : Callback() {
                     override fun onDestructiveMigration(connection: SQLiteConnection) {
                         SpUtil.setDataVersion("0")
+                        SpUtil.setDataSourceChannel(0)
                     }
                 })
                 .build()
             return instance
         }
     }
-
-
 }

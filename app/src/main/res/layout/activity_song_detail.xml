@@ -70,6 +70,17 @@
                             android:layout_margin="4dp"
                             android:adjustViewBounds="true"
                             android:scaleType="fitEnd" />
+
+                        <androidx.appcompat.widget.AppCompatImageButton
+                            android:id="@+id/tts_play_button"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_gravity="bottom|end"
+                            android:background="@drawable/mmd_tts_button_bg"
+                            android:contentDescription="@string/play_title"
+                            android:padding="16dp"
+                            android:scaleType="centerInside"
+                            app:srcCompat="@drawable/mmd_ic_tts_play" />
                     </FrameLayout>
 
                     <LinearLayout

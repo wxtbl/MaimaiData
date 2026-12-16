@@ -6,7 +6,9 @@ import android.animation.ObjectAnimator
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.transition.ChangeBounds
@@ -45,6 +47,7 @@ import com.paperpig.maimaidata.utils.setDebouncedClickListener
 import com.paperpig.maimaidata.utils.toDp
 import com.paperpig.maimaidata.widgets.PinchImageView
 import kotlinx.coroutines.launch
+import java.io.File
 
 class PinchImageActivity : AppCompatActivity() {
     private lateinit var binding: ActivityPinchImageBinding
@@ -52,9 +55,10 @@ class PinchImageActivity : AppCompatActivity() {
     private lateinit var permissionHelper: PermissionHelper
 
     private var coverDrawable: Drawable? = null
+    private var previewUri: Uri? = null
     private var candidateUrls: List<String> = emptyList()
     private var thumbnailUrl: String? = null
-    private var coverFileName: String = "cover"
+    private var saveFileName: String = "cover"
 
     val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -64,6 +68,7 @@ class PinchImageActivity : AppCompatActivity() {
     companion object {
         const val IMAGE_URL = "url"
         const val COVER_ID = "id"
+        private const val PREVIEW_NAME = "preview_name"
 
         fun actionStart(context: Context, url: String, id: String, bundle: Bundle) {
             val intent = Intent(context, PinchImageActivity::class.java).apply {
@@ -72,13 +77,28 @@ class PinchImageActivity : AppCompatActivity() {
             }
             context.startActivity(intent, bundle)
         }
+
+        /** 通过缓存图片的 URI 打开 B50 大图，让页面重建后也能重新加载。 */
+        fun openPreview(context: Context, file: File, fileName: String) {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val intent = Intent(context, PinchImageActivity::class.java).apply {
+                data = uri
+                putExtra(PREVIEW_NAME, fileName)
+            }
+            context.startActivity(intent)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         window.requestFeature(Window.FEATURE_ACTIVITY_TRANSITIONS)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setupSharedElementTransitions()
+
+        previewUri = intent.data
+        if (previewUri == null) {
+            setupSharedElementTransitions()
+        }
+
         binding = ActivityPinchImageBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -98,19 +118,57 @@ class PinchImageActivity : AppCompatActivity() {
 
         permissionHelper = PermissionHelper.with(this)
 
-        thumbnailUrl = intent.getStringExtra(IMAGE_URL)
-        val rawCoverId = intent.getStringExtra(COVER_ID)?.trim()
-        coverFileName = rawCoverId?.padStart(5, '0') ?: "cover"
-        candidateUrls = buildCoverCandidateUrls(rawCoverId, thumbnailUrl)
+        val uri = previewUri
+        if (uri != null) {
+            saveFileName = intent.getStringExtra(PREVIEW_NAME) ?: "best50"
+            // B50 使用原图尺寸和软件位图，便于缩放查看和保存原始分辨率
+            Glide.with(this)
+                .load(uri)
+                .override(Target.SIZE_ORIGINAL)
+                .disallowHardwareConfig()
+                .addListener(object : RequestListener<Drawable> {
+                    override fun onLoadFailed(
+                        e: GlideException?,
+                        model: Any?,
+                        target: Target<Drawable>,
+                        isFirstResource: Boolean
+                    ): Boolean {
+                        Toast.makeText(
+                            this@PinchImageActivity,
+                            R.string.best50_preview_load_error,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        return false
+                    }
 
-        if (candidateUrls.isNotEmpty()) {
-            loadCoverCandidate(0)
+                    override fun onResourceReady(
+                        resource: Drawable,
+                        model: Any,
+                        target: Target<Drawable>?,
+                        dataSource: DataSource,
+                        isFirstResource: Boolean
+                    ): Boolean {
+                        coverDrawable = resource
+                        binding.coverButtonGroup.visibility = View.VISIBLE
+                        return false
+                    }
+                })
+                .into(binding.pinchImageView)
         } else {
-            Toast.makeText(this, R.string.download_cover_error, Toast.LENGTH_SHORT).show()
+            thumbnailUrl = intent.getStringExtra(IMAGE_URL)
+            val rawCoverId = intent.getStringExtra(COVER_ID)?.trim()
+            saveFileName = rawCoverId?.padStart(5, '0') ?: "cover"
+            candidateUrls = buildCoverCandidateUrls(rawCoverId, thumbnailUrl)
+
+            if (candidateUrls.isNotEmpty()) {
+                loadCoverCandidate(0)
+            } else {
+                Toast.makeText(this, R.string.download_cover_error, Toast.LENGTH_SHORT).show()
+            }
         }
 
         binding.closePreviewBtn.setOnClickListener {
-            finishAfterTransition()
+            closePreview()
         }
 
         // 图片下载保存
@@ -118,11 +176,17 @@ class PinchImageActivity : AppCompatActivity() {
             val drawable = coverDrawable ?: return@setDebouncedClickListener
             val saveAction = {
                 lifecycleScope.launch {
+                    val bitmap = if (previewUri != null) {
+                        (drawable as? BitmapDrawable)?.bitmap ?: drawableToHighResBitmap(drawable)
+                    } else {
+                        drawableToHighResBitmap(drawable)
+                    }
+                    val path = if (previewUri != null) PictureUtils.imagePath else PictureUtils.coverPath
                     PictureUtils.savePicture(
                         this@PinchImageActivity,
-                        drawableToHighResBitmap(drawable),
-                        PictureUtils.coverPath,
-                        coverFileName
+                        bitmap,
+                        path,
+                        saveFileName
                     )
                 }
             }
@@ -152,33 +216,30 @@ class PinchImageActivity : AppCompatActivity() {
         binding.shareCoverBtn.setDebouncedClickListener {
             val drawable = coverDrawable ?: return@setDebouncedClickListener
             lifecycleScope.launch {
-                PictureUtils.saveCacheBitmap(
+                val shareUri = previewUri ?: PictureUtils.saveCacheBitmap(
                     this@PinchImageActivity,
                     drawableToHighResBitmap(drawable)
-                )?.apply {
-                    val uriForFile = FileProvider.getUriForFile(
+                )?.let { file ->
+                    FileProvider.getUriForFile(
                         this@PinchImageActivity,
                         "${application.packageName}.fileprovider",
-                        this
+                        file
                     )
+                } ?: return@launch
 
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "image/*"
-                        putExtra(Intent.EXTRA_STREAM, uriForFile)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-
-                    startActivity(
-                        Intent.createChooser(
-                            shareIntent,
-                            getString(R.string.share_cover)
-                        )
-                    )
-                }
+                PictureUtils.shareImage(this@PinchImageActivity, shareUri)
             }
         }
 
         binding.pinchImageView.setOnClickListener {
+            closePreview()
+        }
+    }
+
+    private fun closePreview() {
+        if (previewUri != null) {
+            finish()
+        } else {
             finishAfterTransition()
         }
     }
@@ -189,13 +250,10 @@ class PinchImageActivity : AppCompatActivity() {
         if (numericId != null && numericId > 0) {
             val baseId = numericId % 10000
             if (baseId > 0) {
-                // 1. 落雪高清封面库（400x400，统一用 id % 10000，兼容标准/DX/复刻/宴会场）
                 urls.add("${MaimaiDataClient.LXNS_COVER_URL}$baseId.png")
             }
-            // 2. 水鱼原始 ID 高清封面（适配纯 DX 新曲 11xxx）
             val rawPad5 = numericId.toString().padStart(5, '0')
             urls.add("${MaimaiDataClient.DIVING_FISH_COVER_URL}$rawPad5.png")
-            // 3. 水鱼基础 ID 高清封面（适配 DX 复刻 10xxx 与宴会场 100xxx）
             if (baseId > 0) {
                 val basePad5 = baseId.toString().padStart(5, '0')
                 urls.add("${MaimaiDataClient.DIVING_FISH_COVER_URL}$basePad5.png")
@@ -350,7 +408,8 @@ class PinchImageActivity : AppCompatActivity() {
             startValues: TransitionValues?,
             endValues: TransitionValues?
         ): Animator? {
-            val pinchView = (endValues?.view ?: startValues?.view) as? PinchImageView ?: return null
+            val pinchView =
+                (endValues?.view ?: startValues?.view) as? PinchImageView ?: return null
             pinchView.cornerRadius = startRadius
             return ObjectAnimator.ofFloat(pinchView, "cornerRadius", startRadius, endRadius).apply {
                 addListener(object : AnimatorListenerAdapter() {
