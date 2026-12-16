@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import androidx.annotation.StringRes
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -76,14 +77,19 @@ internal fun CheckDisplayMode.bindRecordMark(
         CheckDisplayMode.COMBO -> record.getFcIcon()
         CheckDisplayMode.SYNC -> record.getFsIcon()
     }
-    val width = if (this == CheckDisplayMode.RANK) 58 else 36
-    val height = if (this == CheckDisplayMode.RANK) 26 else 36
-    val request = glide.load(icon)
-    if (this == CheckDisplayMode.RANK) {
-        request.fitCenter()
+    val targetWidthPercent = if (this == CheckDisplayMode.RANK) 0.72f else 0.42f
+    val targetHeightPercent = if (this == CheckDisplayMode.RANK) 0.34f else 0.42f
+    (mark.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+        if (params.matchConstraintPercentWidth != targetWidthPercent ||
+            params.matchConstraintPercentHeight != targetHeightPercent
+        ) {
+            params.matchConstraintPercentWidth = targetWidthPercent
+            params.matchConstraintPercentHeight = targetHeightPercent
+            mark.layoutParams = params
+        }
     }
-    request
-        .override(width.toDp().toInt(), height.toDp().toInt())
+    glide.load(icon)
+        .fitCenter()
         .into(mark)
 }
 
