@@ -128,6 +128,10 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
             startActivity(Intent(context, FinaleToDxActivity::class.java))
         }
 
+        binding.proberBreakDistributionBtn.setOnClickListener {
+            startActivity(Intent(context, BreakDistributionActivity::class.java))
+        }
+
         binding.calculateBtn.setOnClickListener {
             binding.targetRatingEdit.clearFocus()
             hideKeyboard(view)
