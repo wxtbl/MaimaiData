@@ -4,9 +4,26 @@ MaimaiData是一款为舞萌DX玩家开发的Android App
 
 包含歌曲信息检索，谱面信息查看，rating计算，分数查看等功能
 
+> 本项目 Fork 自 [PaperPig/MaimaiData](https://github.com/PaperPig/MaimaiData)，采用 Material Design 3 风格重构。
+>
+> **iOS 移植版**：[wxtbl/MaimaiData_iOS](https://github.com/wxtbl/MaimaiData_iOS)（https://github.com/wxtbl/MaimaiData_iOS）
+
 ## 最近更新
 
-### v2.7.0 Latest
+### v2.8.0 Latest
+
+1. 适配舞萌DX 2027
+2. 支持落雪查分器
+3. 微信传分支持选择传分目标与上传难度
+4. 新增判定计算工具
+5. 新增精简视图，支持新歌优先显示
+6. 支持曲名语音朗读
+7. 歌曲详情支持长图分享与 DX 分数显示
+8. B50 图片支持预览与分享
+9. 界面与交互优化
+10. 修复部分已知问题
+
+### v2.7.0
 
 1. 支持舞萌DX2026
 
