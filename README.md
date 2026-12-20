@@ -6,7 +6,7 @@ MaimaiData是一款为舞萌DX玩家开发的Android App
 
 > 本项目 Fork 自 [PaperPig/MaimaiData](https://github.com/PaperPig/MaimaiData)，采用 Material Design 3 风格重构。
 >
-> **iOS 移植版**：[wxtbl/MaimaiData_iOS](https://github.com/wxtbl/MaimaiData_iOS/)（https://github.com/wxtbl/MaimaiData_iOS）
+> **iOS 移植版**：[wxtbl/MaimaiData_iOS](https://github.com/wxtbl/MaimaiData_iOS/)
 
 ## 最近更新
 
